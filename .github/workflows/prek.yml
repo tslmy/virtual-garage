@@ -1,0 +1,15 @@
+# The same checks as before a commit (prek.toml), over all files. It only reports: it changes and blocks nothing.
+name: prek
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  prek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci
+      - run: npm run tidy
