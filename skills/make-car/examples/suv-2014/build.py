@@ -16,8 +16,8 @@ from math import pi
 
 import numpy as np
 from cabin import cabin
-from carkit import VIEWS, Part, grid_faces, lathe, pad, save, tube
-from outside import badge, body, door_fl, door_rl, line, plate, tailgate_lamps, wheel
+from carkit import VIEWS, Part, grid_faces, lathe, number_plate, pad, save, tube
+from outside import NUMBER, badge, body, door_fl, door_rl, line, tailgate_lamps, wheel
 from shape import FRONT, REAR, TRACK, TYRE, bonnet, glass_r, hatch_line, lamp_in, skin, twin
 
 hood = Part("hood")
@@ -70,7 +70,7 @@ hatch.join(
     .moved(turn=(0, 0, pi))
     .moved(w0[0]),
 )
-plate(hatch, 2.292, 0.782, 1)
+hatch.join(number_plate(NUMBER, 2.292, 0.782))
 body.build()
 cabin.build()
 for p, at_ in ((door_fl, (0.86, -0.805, 0.7)), (door_rl, (0.86, 0.255, 0.7))):

@@ -12,6 +12,7 @@ from carkit import (
     grid_faces,
     lathe,
     material,
+    number_plate,
     pad,
     rounded_rect,
     slab,
@@ -84,7 +85,6 @@ for args in [
     ("rubber", "#101112", "plastic"),
     ("under", "#0b0b0c", "plastic"),
     ("amber", "#d9690c", "gloss"),
-    ("plate", "#b4e0bb", "gloss"),
     ("white", "#eceded", "gloss"),
     ("grey", "#a5a29d", "leather"),
     ("seat", "#c6c2ba", "leather"),
@@ -137,20 +137,7 @@ def badge(size=0.05):
     return b
 
 
-def plate(y, z, way, lean=0.0):  # a blank green plate, as electric cars have
-    r = rounded_rect(0.48, 0.14, 0.012)
-    p = slab("plate", r, 0.004).join(
-        slab("trim", r.buffer(-0.006).difference(r.buffer(-0.009)), 0.001).moved((0, -0.0008, 0)),
-        slab("trim", r.buffer(0.006), 0.02).moved((0, 0.002, 0)),
-    )
-    for x in (-0.15, 0.15):
-        p.join(
-            lathe("satin", [(0.006, 0), (0.004, 0.003), (0.0005, 0.004)], 10, "Y").moved(
-                (x, 0, 0.053)
-            )
-        )
-    return p.moved(turn=(lean, 0, 0 if way < 0 else pi)).moved((0, y, z))
-
+NUMBER = "江CD27350"  # made up, like the province
 
 # ---------- painted panels and glass ----------
 body, k = Part("body"), 0
@@ -185,7 +172,7 @@ for z in (0.275, 0.305, 0.335):
     p = skin.cast(*NOSE.back(t, 0 * t + z))
     body.join(tube("gloss", p - 0.014 * skin.normal(p), 0.006, 8))
 body.join(
-    plate(-2.268, 0.490, -1, 0.04),
+    number_plate(NUMBER, -2.268, 0.490, 0.04),
     badge().moved(turn=(-0.28, 0, 0)).moved(on_skin(NOSE, 0, 0.705, -0.004)),
 )
 y0 = 1.12
@@ -471,7 +458,8 @@ Panel(skin, TAIL, lamp_boot.shape.buffer(-0.004)).onto(
     hatch, "lamp_tail", grid=0.02, depth=-0.0006, hem=0
 )
 hatch.join(
-    plate(2.452, 0.785, 1), badge().moved(turn=(0.12, 0, pi)).moved(on_skin(TAIL, 0, 1.012, -0.004))
+    number_plate(NUMBER, 2.452, 0.785),
+    badge().moved(turn=(0.12, 0, pi)).moved(on_skin(TAIL, 0, 1.012, -0.004)),
 )
 boot.grow(-0.003).ring(0.050).onto(body, "trim", depth=0.026, hem=0)
 body.join(

@@ -5,7 +5,19 @@ from math import pi
 import bpy
 import numpy as np
 import shapely
-from carkit import VIEWS, Panel, Part, grid_faces, lathe, material, pad, slab, step, tube
+from carkit import (
+    VIEWS,
+    Panel,
+    Part,
+    grid_faces,
+    lathe,
+    material,
+    number_plate,
+    pad,
+    slab,
+    step,
+    tube,
+)
 from shape import (
     FLANK,
     FRONT,
@@ -58,7 +70,6 @@ for args in [
     ("amber", "#d9690c", 0, 0.2),
     ("bowl", "#c9ccce", 1, 0.16),
     ("bezel", "#77797b", 0.9, 0.25),
-    ("plate", "#123a93", 0, 0.4),
     ("mirror", "#cfd4d6", 1, 0.03),
     ("silver", "#9ea1a3", 0.6, 0.4),
     ("enamel", "#0c3524", 0, 0.15),
@@ -224,22 +235,8 @@ for z in (0.270, 0.298, 0.326):
     slat(intake.shape, z, 0.006, "under", 0.012)
 
 
-def plate(part, y, z, way, lean=0):
-    r = box(-0.22, -0.07, 0.22, 0.07).buffer(-0.012).buffer(0.012)
-    p = slab("plate", r, 0.004).join(
-        slab("white", r.buffer(-0.006).difference(r.buffer(-0.009)), 0.001).moved((0, -0.0008, 0)),
-        slab("trim", r.buffer(0.008), 0.02).moved((0, 0.002, 0)),
-    )
-    for x in (-0.14, 0.14):
-        p.join(
-            lathe("chrome", [(0.006, 0), (0.004, 0.003), (0.0005, 0.004)], 10, "Y").moved(
-                (x, 0, 0.053)
-            )
-        )
-    part.join(p.moved(turn=(lean, 0, 0 if way < 0 else pi)).moved((0, y, z)))
-
-
-plate(body, -2.172, 0.478, -1, 0.06)
+NUMBER = "江C36172"  # made up, like the province
+body.join(number_plate(NUMBER, -2.172, 0.478, 0.06))
 body.join(
     tube("chrome", [(-0.52, 2.15, 0.215), (-0.52, 2.285, 0.205)], 0.024, 16),
     tube("trim", [(0, 1.13, 1.42), (0, 1.28, 1.56)], 0.003, 6),

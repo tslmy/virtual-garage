@@ -9,6 +9,7 @@ Axes as in Blender: nose at -Y, roof at +Z, the car's left at +X. Metres.
 """
 
 from math import pi
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -16,9 +17,10 @@ import shapely
 import shapely.affinity
 from mathutils import Matrix, Vector
 from mathutils.geometry import delaunay_2d_cdt
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 from scipy.interpolate import CubicSpline
 from shapely.geometry import Polygon, box
-from surfaces import KINDS, MATT, SHEET, finish, linear
+from surfaces import KINDS, MATT, SHEET, finish, linear, picture
 
 
 # ---------- formulas ----------
@@ -487,6 +489,61 @@ def cheeks(mat, side_view, x):
 rounded_rect = lambda w, h, r=0.008: (
     box(-w / 2, -h / 2, w / 2, h / 2).buffer(-r).buffer(r)
 )  # a rectangle with round corners
+
+
+# ---------- number plates ----------
+# Noto Sans CJK, which comes with Blender
+FONTS = Path(bpy.utils.system_resource("DATAFILES", path="fonts"))
+PLATE_FONT = ImageFont.truetype(str(FONTS / "Noto Sans CJK Regular.woff2"), 400)
+
+
+def letter(char, w, h, fatter):
+    """One character as a mask, squeezed to h high and at most w wide, its lines a little fatter."""
+    im = Image.new("L", (600, 600))
+    ImageDraw.Draw(im).text((300, 300), char, 255, PLATE_FONT, anchor="mm")
+    im = im.crop(im.getbbox())
+    zero = PLATE_FONT.getbbox("0")
+    thin = min(w, round(w * im.width / (zero[2] - zero[0]))) - fatter, h - fatter
+    out = Image.new("L", (w, h))
+    out.paste(im.resize(thin), ((w - thin[0]) // 2, fatter // 2))
+    return out.filter(ImageFilter.MaxFilter(fatter + 1))
+
+
+def number_plate(number, y, z, lean=0):
+    """A number plate at (0, y, z) that faces away from the car, in the sizes of the standard GA 36-2018.
+
+    "江C36172" is blue. One character more, as in "江CD27350", makes it the green one of electric cars.
+    """
+    green = len(number) == 8
+    w, wide, gap, middle, edge, line = (
+        (480, 43, 9, 49, 2, 4) if green else (440, 45, 12, 34, 1.5, 3)
+    )
+    ink = "#141516" if green else "#f4f5f5"
+
+    @picture(number, w, 140, "#15409a", fine=1.5)
+    def draw(pen, w, h):
+        if green:  # from nearly white at the top to green
+            fade = ImageOps.colorize(Image.linear_gradient("L"), "#f0f8f2", "#62c48e")
+            pen._image.paste(fade.resize(pen._image.size))
+        pen.block(edge, edge, w - 2 * edge, h - 2 * edge, 10 - edge, None, ink, line)
+        x = 15.5
+        for i, char in enumerate(number):
+            cell = wide if i else 45
+            pen.bitmap(
+                pen._big([x, 25]), letter(char, cell * pen.BIG, 90 * pen.BIG, 4 * pen.BIG), ink
+            )
+            x += cell + (middle if i == 1 else gap)
+        if not green:
+            pen.disc(134.5, 70, 5, ink)
+        for i in range(4):  # screws
+            pen.disc(w / 2 + (112.5, -112.5)[i % 2], (12.5, 127.5)[i // 2], 6, "#c4c7c9", "#7d8083")
+
+    outline = rounded_rect(w / 1000, 0.14, 0.010)
+    return (
+        slab("print:" + number, outline, 0.004)
+        .join(slab("trim", outline.buffer(0.007), 0.02).moved((0, 0.002, 0)))
+        .moved((0, y, z), (lean, 0, pi if y > 0 else 0))
+    )
 
 
 # ---------- materials, saving ----------

@@ -89,7 +89,7 @@ def lower(p):
     f = smax(x - side(y, z), z - top, 0.14)
     f = smax(f, -y - nose(z) + blunt(x), 0.26 - 0.10 * step(0.55, 0.8, z))
     plate = (
-        0.016 * step(0.300, 0.245, x) * step(0.630, 0.665, z) * step(0.850, 0.815, z)
+        0.016 * step(0.320, 0.265, x) * step(0.625, 0.660, z) * step(0.850, 0.815, z)
     )  # a flat hollow for the rear number plate
     return smax(smax(f, y - tail(z) + blunt(x) + plate, 0.24), 0.17 - z, 0.05)
 

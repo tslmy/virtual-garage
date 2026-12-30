@@ -5,7 +5,19 @@ from math import pi
 import bpy
 import numpy as np
 import shapely
-from carkit import VIEWS, Panel, Part, grid_faces, lathe, material, pad, slab, step, tube
+from carkit import (
+    VIEWS,
+    Panel,
+    Part,
+    grid_faces,
+    lathe,
+    material,
+    number_plate,
+    pad,
+    slab,
+    step,
+    tube,
+)
 from shape import (
     CLAD,
     FLANK,
@@ -75,7 +87,6 @@ for args in [
     ("rubber", "#101112", "plastic"),
     ("under", "#0b0b0c", "plastic"),
     ("amber", "#d9690c", "gloss"),
-    ("plate", "#123a93", "gloss"),
     ("white", "#eceded", "gloss"),
     ("red", "#b3141a", "gloss"),
     ("dash", "#37373a", "leather"),
@@ -218,21 +229,6 @@ def badge(r):  # ours: six strips that make a sun over the horizon
     return b
 
 
-def plate(part, y, z, way, lean=0):
-    r = box(-0.22, -0.07, 0.22, 0.07).buffer(-0.012).buffer(0.012)
-    p = slab("plate", r, 0.004).join(
-        slab("white", r.buffer(-0.006).difference(r.buffer(-0.009)), 0.001).moved((0, -0.0008, 0)),
-        slab("trim", r.buffer(0.008), 0.02).moved((0, 0.002, 0)),
-    )
-    for x in (-0.14, 0.14):
-        p.join(
-            lathe("chrome", [(0.006, 0), (0.004, 0.003), (0.0005, 0.004)], 10, "Y").moved(
-                (x, 0, 0.053)
-            )
-        )
-    part.join(p.moved(turn=(lean, 0, 0 if way < 0 else pi)).moved((0, y, z)))
-
-
 # grille, intake, roof
 grille.onto(body, "gloss", depth=0.026, hem=0.03)
 sweep_ = Panel(skin, NOSE, grille.ring(0.013).shape.difference(box(-9, 0.790, 9, 2)))
@@ -257,7 +253,8 @@ for t in np.arange(-0.38, 0.39, 0.0165):  # upright wires of the mesh
 for z in (0.402, 0.432, 0.462, 0.490):
     slat(intake.shape, z, 0.006, "under", 0.012)
 body.join(badge(0.052).moved((0, -2.212, 0.768)))
-plate(body, -2.226, 0.592, -1, 0.05)
+NUMBER = "江C6K329"  # made up, like the province
+body.join(number_plate(NUMBER, -2.226, 0.592, 0.05))
 rail = np.c_[np.full(40, 0.578), np.linspace(-0.12, 1.80, 40)]
 top = skin.cast(*VIEWS["top"](*rail.T))
 q = np.linspace(0, 1, 40)

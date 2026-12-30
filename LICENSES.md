@@ -15,6 +15,7 @@
 | `snd/switch.mp3`、`snd/tick.mp3`                                         | 开关和灯管，[100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx)         | rubberduck                          | CC0 1.0                         |
 | `cars/` 里的四辆样车                                                     | 虚构的车，外形、内饰、贴图和标志都是自己用程序做的，屏幕上的地图也是编的       | 本项目                              | MIT，见 `LICENSE`               |
 | 样车仪表、屏幕和按钮上的数字和字母                                       | 画在贴图里，字体是 Pillow 自带的 [Aileron](https://dotcolon.net/fonts/aileron) | Sora Sagano                         | CC0 1.0                         |
+| 样车的车牌                                                               | 号码是编的，字体是 Blender 自带的 Noto Sans CJK                                | Adobe                               | SIL OFL 1.1，见 `fonts/OFL.txt` |
 | 样车的 `horn.mp3`                                                        | 按喇叭，[Car Horn Beeps](https://freesound.org/s/254678)                       | hsaunier10                          | CC0 1.0                         |
 | 样车的 `door_open.mp3`、`door_shut.mp3`                                  | 开关车门，[Car Door Open and Close 01](https://freesound.org/s/387983)         | DCPoke                              | CC0 1.0                         |
 | 样车的 `hood_shut.mp3`                                                   | 合上前盖，[Van door](https://freesound.org/s/329624)                           | LOVEBURD                            | CC0 1.0                         |

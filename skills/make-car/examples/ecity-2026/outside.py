@@ -12,6 +12,7 @@ from carkit import (
     grid_faces,
     lathe,
     material,
+    number_plate,
     pad,
     rounded_rect,
     slab,
@@ -82,7 +83,6 @@ for args in [
     ("rubber", "#101112", "plastic"),
     ("under", "#0b0b0c", "plastic"),
     ("amber", "#d9690c", "gloss"),
-    ("plate", "#8fcfa6", "gloss"),
     ("white", "#eceded", "gloss"),
     ("cream", "#ddd8cc", "leather"),
     ("seat", "#d6d1c5", "cloth"),
@@ -223,23 +223,8 @@ for z in (0.313, 0.335, 0.357):
 body.join(facing_out(badge(0.036), NOSE, 0, 0.775, -0.004))
 
 
-def plate(lean=0):  # blank, in the light green that electric cars carry
-    r = rounded_rect(0.44, 0.13, 0.012)
-    p = slab("plate", r, 0.004).join(
-        slab("white", r.buffer(-0.005).difference(r.buffer(-0.008)), 0.001).moved((0, -0.0008, 0)),
-        slab("trim", r.buffer(0.007), 0.02).moved((0, 0.002, 0)),
-    )
-    return p.join(
-        *[
-            lathe("chrome", [(0.006, 0), (0.004, 0.003), (0.0005, 0.004)], 10, "Y").moved(
-                (x, 0, 0.048)
-            )
-            for x in (-0.14, 0.14)
-        ]
-    ).moved(turn=(lean, 0, 0))
-
-
-body.join(plate(0.03).moved((0, -1.950, 0.480)))
+NUMBER = "江CD90826"  # made up, like the province
+body.join(number_plate(NUMBER, -1.950, 0.480, 0.03))
 for x, y in ((0.58, -0.955), (-0.02, -1.015)):  # wipers
     arm = lambda n, reach, y0, y1, up, x=x: (
         skin.cast(*VIEWS["top"](np.linspace(x, x - reach, n), np.linspace(y0, y1, n))) + [0, 0, up]
@@ -415,7 +400,7 @@ gate.cut(glass_r, gap=0.004).grow(-0.006).onto(hatch, "cream", depth=0.036, hem=
 glass_r.grow(-0.0025).onto(hatch, "glass", depth=0.004, hem=0.034, hem_mat="rubber")
 glass_r.ring(0.035).onto(hatch, "rubber", depth=0.0035, hem=0)
 hatch.join(
-    plate(-0.02).moved(turn=(0, 0, pi)).moved((0, on_skin(TAIL, 0, 0.74)[1] + 0.008, 0.740)),
+    number_plate(NUMBER, on_skin(TAIL, 0, 0.74)[1] + 0.016, 0.730, 0.04),
     facing_out(badge(0.036), TAIL, 0, 0.935, -0.004),
     pad("trim", (0.40, 0.035, 0.018), 4).moved((0, on_skin(TAIL, 0, 0.86)[1] - 0.006, 0.855)),
 )
