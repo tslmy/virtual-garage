@@ -19,7 +19,7 @@ hooks = [
   { id = "end-of-file-fixer" },
 ]
 
-# Tools that npm install brought, in the versions that package.json names.
+# Prettier and oxlint come with npm install, in the versions that package.json names.
 [[repos]]
 repo = "local"
 
@@ -36,3 +36,20 @@ name = "tidy up (prettier)"
 language = "system"
 entry = "npx prettier --write --log-level=warn --ignore-unknown"
 types = ["text"]
+
+# For the Python scripts that make the garage and the cars. prek fetches ruff itself.
+[[repos.hooks]]
+id = "ruff-check"
+name = "find mistakes in the scripts (ruff)"
+language = "python"
+additional_dependencies = ["ruff==0.17.8"]
+entry = "ruff check --fix"
+types = ["python"]
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "tidy up the scripts (ruff)"
+language = "python"
+additional_dependencies = ["ruff==0.17.8"]
+entry = "ruff format"
+types = ["python"]

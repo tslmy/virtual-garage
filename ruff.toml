@@ -1,0 +1,5 @@
+line-length = 100
+
+[lint]
+extend-select = ["I"] # the order of imports
+ignore = ["E731"] # small functions may stay on one line

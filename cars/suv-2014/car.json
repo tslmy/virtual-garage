@@ -1,0 +1,19 @@
+{
+  "name": "六菱驰野",
+  "about": "2014 年前后的白色家用 SUV。车和牌子都是虚构的，没有真的卖过。",
+  "paint": "白色",
+  "color": "#eceeee",
+  "length": 4.56,
+  "open": { "hatch": 78 },
+  "sounds": {
+    "horn": "sounds/horn.mp3",
+    "door_open": "sounds/door_open.mp3",
+    "door_shut": "sounds/door_shut.mp3",
+    "hood_shut": "sounds/hood_shut.mp3",
+    "hatch_open": "sounds/hatch_open.mp3",
+    "hatch_shut": "sounds/hatch_shut.mp3",
+    "lock": "sounds/lock.mp3",
+    "park": "sounds/park.mp3",
+    "seat": "sounds/seat.mp3"
+  }
+}

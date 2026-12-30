@@ -16,6 +16,7 @@ const readSeat = () => {
 
 for (const [name, folders] of Object.entries(GARAGES)) {
   test(`每个位子都坐得进去，也下得了车：${name}`, async ({ garage, page }) => {
+    test.slow(); // four cars have up to twenty seats
     await garage.open(folders, { withoutCloth: true });
     const cars = await garage.look(() =>
       window.garage.cars.map(({ info, seats, length, width, height }) => {

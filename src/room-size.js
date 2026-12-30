@@ -1,4 +1,4 @@
-// Sizes of the garage, in metres. The cars stand in it at their real size.
+// Sizes of the garage, in metres, the same as in garage/shape.py. The cars stand in it at their real size.
 // x runs to the right, y up and z towards the viewer. The bays end at z = 0, the lane runs from 0 to 6.
 import { bayCount } from './garage-file.js';
 

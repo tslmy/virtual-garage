@@ -1,0 +1,18 @@
+{
+  "name": "丰原雅瑞",
+  "about": "2007 年前后的银灰色家用轿车。车和牌子都是虚构的，没有真的卖过。",
+  "paint": "银灰",
+  "color": "#b9bcbe",
+  "length": 4.55,
+  "sounds": {
+    "horn": "sounds/horn.mp3",
+    "door_open": "sounds/door_open.mp3",
+    "door_shut": "sounds/door_shut.mp3",
+    "hood_shut": "sounds/hood_shut.mp3",
+    "hatch_open": "sounds/hatch_open.mp3",
+    "hatch_shut": "sounds/hatch_shut.mp3",
+    "lock": "sounds/lock.mp3",
+    "park": "sounds/park.mp3",
+    "seat": "sounds/seat.mp3"
+  }
+}

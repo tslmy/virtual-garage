@@ -1,0 +1,19 @@
+{
+  "name": "南风 E520",
+  "about": "2021 年前后的深蓝色纯电轿车，家里的第一辆电动车。车和牌子都是虚构的，没有真的卖过。",
+  "paint": "深海蓝",
+  "color": "#1b3a6b",
+  "length": 4.75,
+  "ev": true,
+  "sounds": {
+    "horn": "sounds/horn.mp3",
+    "door_open": "sounds/door_open.mp3",
+    "door_shut": "sounds/door_shut.mp3",
+    "hood_open": "sounds/door_open.mp3",
+    "hood_shut": "sounds/hood_shut.mp3",
+    "hatch_open": "sounds/hatch_open.mp3",
+    "hatch_shut": "sounds/hatch_shut.mp3",
+    "lock": "sounds/lock.mp3",
+    "seat": "sounds/seat.mp3"
+  }
+}

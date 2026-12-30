@@ -11,7 +11,8 @@
     "pack": "node skills/make-car/pack.mjs",
     "tidy": "prek run --all-files",
     "pretest": "playwright install --only-shell chromium",
-    "test": "playwright test --project=downloaded"
+    "test": "playwright test --project=downloaded",
+    "garage": "node garage/pack.mjs"
   },
   "engines": {
     "node": ">=22"

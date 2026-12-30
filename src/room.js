@@ -1,6 +1,6 @@
 // The garage itself: walls, ceiling and lamps.
 //
-// Its shape and its light were worked out ahead of time, in Blender (tex/garage.glb). Every corner carries how much
+// Its shape and its light were worked out ahead of time (garage/, tex/garage.glb). Every corner carries how much
 // light each of six groups of lamps throws on it, bounces included. So the groups can go on and off one at a time, and
 // the room still looks right at next to no cost.
 import * as THREE from 'three';
