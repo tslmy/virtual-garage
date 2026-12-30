@@ -20,7 +20,8 @@ for (const [sizeName, size] of Object.entries(SIZES)) {
         const { THREE, cars } = window.garage;
         return cars.map((car) => {
           const box = new THREE.Box3();
-          for (const surface of car.surfaces) box.expandByObject(surface);
+          // true: measured corner by corner, or a turned wheel would count as larger than it is.
+          for (const surface of car.surfaces) box.expandByObject(surface, true);
           const { min, max } = box;
           const { x } = car.holder.position;
           return {
