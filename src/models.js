@@ -36,9 +36,7 @@ export function bakeTransforms(scene) {
     node.geometry = geometry;
   });
   scene.traverse((node) => {
-    node.position.set(0, 0, 0);
-    node.rotation.set(0, 0, 0);
-    node.scale.setScalar(1);
+    node.matrix.identity().decompose(node.position, node.quaternion, node.scale);
   });
   return scene;
 }

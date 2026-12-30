@@ -35,11 +35,11 @@ function middleOfLamps(car, kind) {
   const middle = new THREE.Vector3();
   const point = new THREE.Vector3();
   let count = 0;
-  for (const { geometry, material } of car.surfaces) {
+  for (const { geometry, material, matrix } of car.surfaces) {
     if (!material.name.startsWith(kind)) continue;
     const { position } = geometry.attributes;
     for (let i = 0; i < position.count; i++) {
-      if (point.fromBufferAttribute(position, i).z <= 0) continue;
+      if (point.fromBufferAttribute(position, i).applyMatrix4(matrix).z <= 0) continue;
       middle.add(point);
       count++;
     }

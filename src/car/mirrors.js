@@ -12,6 +12,7 @@ import { floorMirror } from '../floor-mirror.js';
 import { roomAllRound } from '../reflections.js';
 import { lightsVersion } from '../ceiling-lights.js';
 import { TO_SCREEN, float } from '../glsl.js';
+import { bakeTransforms } from '../models.js';
 import { inside, seatedCar } from '../inside/state.js';
 import { cars } from './cars.js';
 import { eyeOfSeat } from './seats.js';
@@ -90,7 +91,7 @@ function facingOf(geometry) {
 
 /** door: the part of the car this mirror sits on. Without one it is the mirror in the middle. */
 export function addMirror(car, mesh, door = null) {
-  mesh.geometry = mesh.geometry.toNonIndexed();
+  mesh.geometry = bakeTransforms(mesh).geometry.toNonIndexed();
   mesh.geometry.computeBoundingBox();
   mesh.material = createGlass(door ? 0.75 : 0);
   mesh.raycast = untouchable;

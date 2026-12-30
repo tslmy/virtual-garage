@@ -2,7 +2,6 @@
 // Whatever has none of these names belongs to the body. A name that is missing takes only its own feature with it.
 import * as THREE from 'three';
 import { FLOOR_MIRROR_LAYER } from '../scene.js';
-import { bakeTransforms } from '../models.js';
 import { catchLampLight } from '../lamplight.js';
 import { fitLamps, prepareLamp } from './lamps.js';
 import { addMirror } from './mirrors.js';
@@ -84,9 +83,10 @@ function placeModel(car) {
   const box = new THREE.Box3();
   const size = new THREE.Vector3();
   model.rotation.y = Math.PI / 2;
-  box.setFromObject(model).getSize(size);
+  // true: measured corner by corner, or a turned wheel would count as larger than it is.
+  box.setFromObject(model, true).getSize(size);
   if (length) model.scale.setScalar(length / size.x);
-  box.setFromObject(model).getSize(size);
+  box.setFromObject(model, true).getSize(size);
   model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   model.updateMatrixWorld(true);
   [car.length, car.height, car.width] = size.toArray();
@@ -149,7 +149,14 @@ export function fitCar(car) {
   const origins = findOrigins(model);
   const meshes = [];
   model.traverse((node) => node.isMesh && meshes.push({ mesh: node, name: partNameOf(node) }));
-  bakeTransforms(model);
+  for (const { mesh } of meshes) {
+    // Out of the file's tree and into the car's own metres. The shape stays as compact as it came,
+    // and wheels that share one go on sharing it.
+    mesh.removeFromParent();
+    mesh.matrix.copy(mesh.matrixWorld);
+    mesh.matrixAutoUpdate = false;
+    mesh.geometry.deleteAttribute('tangent');
+  }
 
   car.model = new THREE.Group();
   const contents = {};

@@ -74,3 +74,23 @@ test('顶灯关了，车灯亮；顶灯开了，车灯灭', async ({ garage }) =
   await garage.press('ceiling-lights', 2);
   expect((await garage.look(readLamps)).head).toBeCloseTo(0, 1);
 });
+
+// Some browsers round the time, against being recognised, and then two pictures in a row can have the same one.
+test('浏览器的时钟走得粗，车也不会乱', async ({ garage }) => {
+  await garage.open(['box']);
+  await garage.look(() => {
+    const nextPicture = window.requestAnimationFrame;
+    window.requestAnimationFrame = (draw) =>
+      nextPicture((now) => draw(Math.floor(now / 100) * 100));
+  });
+  await garage.wait(1);
+  await garage.bringOut(0);
+  const [car] = await garage.look(() =>
+    window.garage.cars.map(({ pitch, travel, onTurntable }) => ({ pitch, travel, onTurntable })),
+  );
+  expect(car.onTurntable).toBe(true);
+  expect(
+    Math.abs(car.pitch),
+    '两张画面之间没有过时间，车速却照样算：看 src/main.js 里的 run',
+  ).toBeLessThan(0.1);
+});

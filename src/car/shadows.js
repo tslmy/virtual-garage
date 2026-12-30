@@ -44,7 +44,7 @@ export function fitShadow(car) {
 
 /** An open door shades the floor beneath it a little. */
 export function addDoorShadow(door) {
-  const box = new THREE.Box3().setFromObject(door.hinge);
+  const box = new THREE.Box3().setFromObject(door.hinge, true);
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({

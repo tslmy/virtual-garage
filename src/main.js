@@ -69,6 +69,7 @@ function run() {
     requestAnimationFrame(nextPicture);
     const gap = now - last;
     last = now;
+    if (gap <= 0) return; // no time has passed, so there is no speed to work out
     const cam = moveOn(Math.min(LONGEST_STEP, gap / 1000));
     const description = describePicture(cam);
     if (description === shown) return;
