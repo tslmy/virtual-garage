@@ -43,15 +43,13 @@ from shape import (
     win_r,
 )
 from shapely.geometry import Polygon, box
+from surfaces import surface
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # ---------- materials ----------
 for args in [
     ("paint", "#b9bcbe", 0.55, 0.34, 1, 1),
-    ("trim", "#17181a", 0, 0.55),
-    ("rubber", "#101112", 0, 0.8),
-    ("under", "#0b0b0c", 0, 0.95),
     ("chrome", "#d8dadb", 1, 0.12),
     ("alloy", "#b4b7ba", 0.8, 0.32),
     ("glass", "#0d1613", 0, 0.04, 0.34),
@@ -61,18 +59,8 @@ for args in [
     ("bowl", "#c9ccce", 1, 0.16),
     ("bezel", "#77797b", 0.9, 0.25),
     ("plate", "#123a93", 0, 0.4),
-    ("white", "#eceded", 0, 0.5),
     ("mirror", "#cfd4d6", 1, 0.03),
-    ("beige", "#c3b08f", 0, 0.75),
-    ("seat", "#b9a582", 0, 0.85),
-    ("seat_mid", "#a8946f", 0, 0.95),
-    ("cloth", "#e8e1d3", 0, 0.95),
-    ("carpet", "#6f6350", 0, 1),
-    ("dash", "#3b3835", 0, 0.7),
-    ("wood", "#5a2f17", 0, 0.25, 1, 1),
-    ("screen", "#0f1a16", 0, 0.15),
     ("silver", "#9ea1a3", 0.6, 0.4),
-    ("red", "#b3141a", 0, 0.5),
     ("enamel", "#0c3524", 0, 0.15),
 ]:
     material(*args)
@@ -80,6 +68,23 @@ material("lamp_head", "#f4f2ea", 0, 0.2, glow=(1, 0.93, 0.8))
 material("lamp_tail", "#a80f14", 0, 0.3, glow=(1, 0.05, 0.04))
 material("lamp_reverse", "#e9ebec", 0, 0.3, glow=(1, 1, 1))
 material("lamp_brake", "#c21218", 0, 0.3, glow=(1, 0.05, 0.04))
+
+for args in [
+    ("trim", "#17181a", "plastic"),
+    ("rubber", "#101112", "plastic"),
+    ("under", "#0b0b0c", "plastic"),
+    ("white", "#eceded", "gloss"),
+    ("red", "#d0161e", "gloss"),
+    ("beige", "#c3b08f", "leather"),
+    ("dash", "#3b3835", "leather"),
+    ("seat", "#b9a582", "cloth"),
+    ("seat_mid", "#b09b76", "cloth"),
+    ("cloth", "#e8e1d3", "cloth"),
+    ("carpet", "#6f6350", "carpet"),
+    ("print", "#ffffff", "gloss"),  # shows a drawing in its own colours
+    ("lit", "#ffffff", "lit"),  # and this one glows
+]:
+    surface(*args)
 
 # ---------- the outside ----------
 body, INWARDS = Part("body"), (-1, 0, 0)
@@ -372,7 +377,7 @@ def wheel():
         )
         holes.append(Polygon(q).buffer(-0.009).buffer(0.009))
     face = slab("alloy", disc.difference(shapely.union_all(holes)).segmentize(0.012), 0.028, 0.014)
-    m, v, f, _ = face.bits[0]
+    m, v, f, *_ = face.bits[0]
     r = np.hypot(v[:, 0], v[:, 2])
     bulge = lambda r, g: (
         0.010 * np.cos(r / 0.19 * pi / 2)
@@ -380,12 +385,12 @@ def wheel():
         + 0.016 * step(0.12, 0.19, r)
         + 0.005 * np.abs(np.cos(g)) ** 3 * step(0.07, 0.09, r) * (1 - step(0.165, 0.18, r))
     )
-    for k, (m, v, f, n) in enumerate(face.bits):
+    for k, (m, v, f, n, *_) in enumerate(face.bits):
         r = np.hypot(v[:, 0], v[:, 2])
         v = v - np.c_[0 * r, bulge(r, np.arctan2(v[:, 2], v[:, 0]) * N / 2), 0 * r]
         face.bits[k] = (m, v, f, n)
     top = Part("")
-    for m, v, f, n in face.bits:
+    for m, v, f, n, *_ in face.bits:
         top.add(m, v, f, None if n[0, 1] < -0.9 else n)
     w.join(top.moved(turn=(0, 0, pi / 2)).moved((0.068, 0, 0)))
     lathe("chrome", [(0.029, 0.070), (0.029, 0.080), (0.024, 0.084), (0.001, 0.086)], 28, part=w)

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = "==3.13.*"
-# dependencies = ["bpy==5.3.1", "numpy", "scipy", "shapely"]
+# dependencies = ["bpy==5.3.1", "numpy", "pillow", "scipy", "shapely"]
 # ///
 """南风 E520, an invented electric sedan of about 2021: puts the parts together and saves the car.
 

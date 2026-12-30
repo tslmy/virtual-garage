@@ -48,16 +48,13 @@ from shape import (
     win_r,
 )
 from shapely.geometry import Polygon, box
+from surfaces import surface
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # ---------- materials ----------
 for args in [
     ("paint", "#eceeee", 0, 0.28, 1, 1),
-    ("trim", "#17181a", 0, 0.55),
-    ("clad", "#222325", 0, 0.72),
-    ("rubber", "#101112", 0, 0.8),
-    ("under", "#0b0b0c", 0, 0.95),
     ("chrome", "#d8dadb", 1, 0.12),
     ("satin", "#b9bcbe", 0.9, 0.3),
     ("iron", "#5d5f61", 0.8, 0.5),
@@ -66,25 +63,32 @@ for args in [
     ("dark_glass", "#07090a", 0, 0.05, 0.62),
     ("clear", "#e8eef0", 0, 0.03, 0.16),
     ("red_glass", "#8e0a10", 0, 0.05, 0.62),
-    ("amber", "#d9690c", 0, 0.2),
     ("bowl", "#c9ccce", 1, 0.16),
     ("bezel", "#2b2c2e", 0.6, 0.3),
-    ("plate", "#123a93", 0, 0.4),
-    ("white", "#eceded", 0, 0.5),
     ("mirror", "#cfd4d6", 1, 0.03),
-    ("dash", "#232325", 0, 0.72),
-    ("lining", "#4a494a", 0, 0.8),
-    ("seat", "#29282a", 0, 0.55),
-    ("seat_mid", "#8a847c", 0, 0.8),
-    ("cloth", "#cfccc6", 0, 0.95),
-    ("carpet", "#2c2b2c", 0, 1),
-    ("gloss", "#0c0d0e", 0, 0.12),
-    ("screen", "#17324a", 0, 0.15),
-    ("screen_lit", "#7fa9c4", 0, 0.3),
     ("silver", "#a9acae", 0.7, 0.38),
-    ("red", "#b3141a", 0, 0.5),
 ]:
     material(*args)
+for args in [
+    ("trim", "#17181a", "plastic"),
+    ("clad", "#222325", "plastic"),
+    ("rubber", "#101112", "plastic"),
+    ("under", "#0b0b0c", "plastic"),
+    ("amber", "#d9690c", "gloss"),
+    ("plate", "#123a93", "gloss"),
+    ("white", "#eceded", "gloss"),
+    ("red", "#b3141a", "gloss"),
+    ("dash", "#37373a", "leather"),
+    ("lining", "#6d6b6a", "plastic"),
+    ("seat", "#3d3b3d", "leather"),
+    ("seat_mid", "#8a847c", "cloth"),
+    ("cloth", "#cfccc6", "cloth"),
+    ("carpet", "#454344", "carpet"),
+    ("gloss", "#0c0d0e", "gloss"),
+    ("print", "#ffffff", "gloss"),  # shows a drawing in its own colours
+    ("lit", "#ffffff", "lit"),  # and this one glows
+]:
+    surface(*args)
 material("lamp_head", "#f4f2ea", 0, 0.2, glow=(1, 0.96, 0.9))
 material("lamp_tail", "#a80f14", 0, 0.3, glow=(1, 0.05, 0.04))
 material("lamp_reverse", "#e9ebec", 0, 0.3, glow=(1, 1, 1))
@@ -422,7 +426,7 @@ def wheel():
         )
     face = slab("alloy", disc.difference(shapely.union_all(holes)).segmentize(0.012), 0.030, 0.014)
     top = Part("")
-    for m, v, f, n in face.bits:
+    for m, v, f, n, *_ in face.bits:
         r = np.hypot(v[:, 0], v[:, 2])
         v = (
             v

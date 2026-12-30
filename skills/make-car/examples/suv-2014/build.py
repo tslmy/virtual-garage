@@ -1,6 +1,6 @@
 # /// script
 # requires-python = "==3.13.*"
-# dependencies = ["bpy==5.3.1", "numpy", "scipy", "shapely"]
+# dependencies = ["bpy==5.3.1", "numpy", "pillow", "scipy", "shapely"]
 # ///
 """六菱驰野, an invented petrol SUV of about 2014: puts the parts together and saves the car.
 

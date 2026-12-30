@@ -1,6 +1,6 @@
 # /// script
 # requires-python = "==3.13.*"
-# dependencies = ["bpy==5.3.1", "numpy", "scipy", "shapely"]
+# dependencies = ["bpy==5.3.1", "numpy", "pillow", "scipy", "shapely"]
 # ///
 """丰原雅瑞, an invented petrol sedan of about 2007: puts the parts together and saves the car.
 

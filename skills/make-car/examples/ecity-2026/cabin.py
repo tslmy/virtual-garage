@@ -2,9 +2,22 @@
 
 from math import pi
 
+import drawings  # noqa: F401 (fills the sheet)
 import numpy as np
 import shapely
-from carkit import Part, dots, grid_faces, lathe, number, pad, rounded_rect, slab, spot, step, tube
+from carkit import (
+    Part,
+    cheeks,
+    grid_faces,
+    lathe,
+    pad,
+    rounded_rect,
+    slab,
+    spot,
+    step,
+    tube,
+    upright,
+)
 from outside import badge, body, doors, liner, lying
 from scipy.interpolate import CubicSpline
 from shape import (
@@ -21,7 +34,8 @@ from shape import (
     screen,
     wing_r,
 )
-from shapely.geometry import Polygon, box
+from shapely.geometry import box
+from surfaces import shade
 
 # ---------- the cabin: pale, plain, a floating screen, one slim air slot from door to door ----------
 cabin = Part("cabin")
@@ -70,6 +84,7 @@ def sweep(mat, profile, w=0.72, bow=0.075, n=24, x0=None):  # one side view draw
     ahead = 1 - step(
         -0.90, -0.62, y
     )  # the far end follows the windscreen, the near end curves round the seats
+    uv = np.stack(np.meshgrid(np.linspace(1, 0, n), np.linspace(0, 1, len(c)), indexing="ij"), -1)
     return Part("").add(
         mat,
         np.stack(
@@ -77,6 +92,7 @@ def sweep(mat, profile, w=0.72, bow=0.075, n=24, x0=None):  # one side view draw
             -1,
         ),
         grid_faces(n, len(c)),
+        uv=uv.reshape(-1, 2),
     )
 
 
@@ -87,7 +103,7 @@ to_driver = lambda p, x, y, z, lean=0.0: p.moved(turn=(-lean, 0, pi)).moved(
 # dashboard: soft top, dark air slot, a wheat-coloured shelf, pale lower half
 into_cabin(
     sweep(
-        "dash",
+        "dash:dash",
         [
             (-0.955, 0.978),
             (-0.80, 1.000),
@@ -98,7 +114,7 @@ into_cabin(
         ],
     ),
     sweep("under", [(-0.510, 0.900), (-0.535, 0.885), (-0.535, 0.872), (-0.512, 0.860)]),
-    sweep("wheat", [(-0.512, 0.860), (-0.500, 0.855), (-0.500, 0.835), (-0.515, 0.815)]),
+    sweep("print:shelf", [(-0.512, 0.860), (-0.500, 0.855), (-0.500, 0.835), (-0.515, 0.815)]),
     sweep("cream", [(-0.515, 0.815), (-0.530, 0.74), (-0.560, 0.64), (-0.66, 0.52), (-0.76, 0.44)]),
 )
 into_cabin(
@@ -110,62 +126,36 @@ into_cabin(
 )
 
 
-def display(w, h, *lit):  # a thin glass plate; what is lit on it is only shapes and digits
-    d = pad("trim", (w, 0.014, h), 9, 14).join(
-        slab("screen", rounded_rect(w - 0.008, h - 0.008, 0.012), 0.001).moved((0, -0.0085, 0))
+into_cabin(
+    cheeks(
+        "dash",
+        [
+            (-0.695, 0.988),
+            (-0.590, 0.960),
+            (-0.570, 0.925),
+            (-0.585, 0.900),
+            (-0.587, 0.860),
+            (-0.575, 0.855),
+            (-0.575, 0.835),
+            (-0.590, 0.815),
+            (-0.605, 0.740),
+            (-0.635, 0.640),
+            (-0.695, 0.560),
+        ],
+        0.718,
     )
-    return d.join(*[p.moved((0, -0.0092, 0)) for p in lit])
-
-
-tile = lambda mat, x, z, w, h: slab(mat, rounded_rect(w, h, min(0.008, h * 0.45)), 0.0004).moved(
-    (x, 0, z)
 )
-sun = lambda x, z: slab("ui_text", shapely.Point(0, 0).buffer(0.011), 0.0004).moved((x, -0.0008, z))
-hill = Polygon(
-    [
-        (-0.10, -0.069),
-        *[(x, -0.030 + 0.018 * np.sin(x * 34)) for x in np.linspace(-0.10, 0.10, 30)],
-        (0.10, -0.069),
-    ]
-).intersection(rounded_rect(0.200, 0.138, 0.008))
+
+
+def display(picture, w, h):  # a thin glass plate
+    face = slab(f"lit:{picture}", rounded_rect(w - 0.008, h - 0.008, 0.012), 0.001)
+    return pad("trim", (w, 0.014, h), 9, 14).join(face.moved((0, -0.0085, 0)))
+
+
 into_cabin(
-    to_driver(
-        display(
-            0.318,
-            0.196,
-            tile("ui_day", -0.045, 0.014, 0.200, 0.138),
-            slab("ui_leaf", hill, 0.0004).moved((-0.045, -0.0006, 0.014)),
-            sun(0.010, 0.050),
-            number("screen", "24", -0.105, 0.036, 0.030),
-            tile("ui_leaf", 0.108, 0.052, 0.074, 0.062),
-            number("ui_text", "305", 0.108, 0.046, 0.018),
-            tile("ui_dim", 0.108, -0.021, 0.074, 0.062),
-            dots("ui_text", 0.040, [(0.108, -0.012)], 0.003),
-            dots("ui_day", 0.050, [(0.108, -0.026)], 0.003),
-            dots("ui_dim", 0.030, [(x, -0.078) for x in np.linspace(-0.12, 0.12, 6)], 0.006),
-        ),
-        0,
-        -0.470,
-        1.030,
-        0.16,
-    ),
+    to_driver(display("screen", 0.318, 0.196), 0, -0.470, 1.030, 0.16),
     pad("trim", (0.09, 0.10, 0.05), 4, 8).moved((0, -0.530, 0.965)),
-)
-into_cabin(
-    to_driver(
-        display(
-            0.235,
-            0.082,
-            number("ui_text", "0", -0.055, -0.006, 0.036),
-            number("ui_text", "305", 0.045, 0.004, 0.020),
-            dots("ui_dim", 0.060, [(0.045, -0.020)], 0.003),
-            dots("ui_leaf", 0.044, [(0.037, -0.020)], 0.003).moved((0, -0.0006, 0)),
-        ),
-        0.36,
-        -0.555,
-        1.020,
-        0.16,
-    ),
+    to_driver(display("driver", 0.235, 0.082), 0.36, -0.555, 1.020, 0.16),
     pad("trim", (0.06, 0.06, 0.04), 4, 8).moved((0.36, -0.585, 0.975)),
 )
 
@@ -184,7 +174,9 @@ for s in (1, -1):
             [0.022, 0.016, 0.012],
             10,
         ),
-        pad("trim", (0.040, 0.014, 0.026), 4, 8).moved((s * 0.108, -0.004, 0.002)),
+        slab("print:wheel_keys", rounded_rect(0.046, 0.031, 0.008), 0.016).moved(
+            (s * 0.108, -0.010, 0.002)
+        ),
     )
 into_cabin(
     wheel_in.moved(turn=(-0.40, 0, pi)).moved((0.36, -0.375, 0.845)),
@@ -213,7 +205,7 @@ for x, w in ((0.30, 0.055), (0.42, 0.085)):
 # low console on a flat floor: phone tray, two cups, an armrest
 into_cabin(
     pad("cream", (0.215, 0.62, 0.19), 5, 12).moved((0, -0.06, 0.400)),
-    pad("trim", (0.150, 0.19, 0.012), 6, 8).moved((0, -0.235, 0.496)),
+    pad("print:tray", (0.150, 0.19, 0.012), 8, 8).moved(turn=(0, 0, pi)).moved((0, -0.235, 0.496)),
     pad("sage", (0.200, 0.29, 0.075), 3.6, 12).moved((0, 0.165, 0.525)),
 )
 for x in (-0.045, 0.045):
@@ -231,19 +223,28 @@ for x in (-0.045, 0.045):
 def seat(w, x, y, bench=False):
     s = Part("")
     m = 0.165 if not bench else 0.55
+    middle = "sage:bench" if bench else "sage:middle"
     tops = (-0.33, 0.33) if bench else (0,)
     raise_sides = lambda v, k: (
         v + np.c_[0 * v[:, :2], k * step(m - 0.05, m + 0.04, np.abs(v[:, 0])) * (v[:, 2] > 0)]
     )
     s.join(
-        pad("seat", (w, 0.52, 0.165), 3.6, 15, lambda v: raise_sides(v, 0.022)).moved(
-            (0, 0, 0.480)
-        ),
-        pad("sage", (2 * m - 0.05, 0.41, 0.05), 5, 9).moved((0, -0.01, 0.553)),
+        pad(
+            "seat" if bench else "seat:seat",
+            (w, 0.52, 0.165),
+            3.6,
+            15,
+            lambda v: raise_sides(v, 0.022),
+        ).moved((0, 0, 0.480)),
+        pad(middle, (2 * m - 0.05, 0.41, 0.05), 5, 9).moved((0, -0.01, 0.553)),
     )
-    back = pad("seat", (w - 0.02, 0.62, 0.125), 3.4, 15, lambda v: raise_sides(v, 0.028)).join(
-        pad("sage", (2 * m - 0.05, 0.46, 0.04), 5, 9).moved((0, -0.03, 0.055))
-    )
+    back = pad(
+        "seat" if bench else "seat:seat",
+        (w - 0.02, 0.62, 0.125),
+        3.4,
+        15,
+        lambda v: raise_sides(v, 0.028),
+    ).join(pad(middle, (2 * m - 0.05, 0.46, 0.04), 5, 9).moved((0, -0.03, 0.055)))
     for hx in tops:
         back.join(
             pad("seat", (0.265, 0.155 if not bench else 0.12, 0.095), 2.8, 12).moved(
@@ -259,6 +260,9 @@ def seat(w, x, y, bench=False):
         .moved(turn=(pi / 2, 0, 0))
         .moved((0, 0.215, 0.0765))
     )
+    if not bench:
+        pocket = pad("sage:seat_rear", (0.34, 0.28, 0.02), 7).moved(turn=(0, pi, 0))
+        back.join(pocket.moved((0, -0.05, -0.060)))
     s.join(
         back.moved(turn=(pi / 2, 0, 0))
         .moved((0, 0, 0.31))
@@ -289,12 +293,17 @@ for name, y0, y1 in (("door_fl", -0.68, 0.33), ("door_rl", 0.43, 0.96)):
         pad("dash", (0.045, l + (0.0 if front else 0.16), 0.030), 4, 8).moved(
             (x + 0.006, mid + (0.0 if front else 0.06), belt(mid) - 0.012)
         ),
-        pad("sage", (0.05, l * 0.84, 0.19), 5).moved((x, mid, 0.790)),
+        upright("sage:door", l * 0.84, 0.19, 0.05, 5).moved((x, mid, 0.790)),
         pad("cream", (0.085, l * 0.74, 0.055), 4).moved((x - 0.025, mid + 0.03, 0.705)),
-        pad("trim", (0.055, 0.15, 0.012), 5, 8).moved((x - 0.040, mid - 0.06, 0.733)),
+        pad("print:switches", (0.055, 0.15, 0.012), 7, 8).moved((x - 0.040, mid - 0.06, 0.733)),
         pad("wheat", (0.02, 0.10, 0.020), 4, 8).moved((x - 0.030, mid - 0.18, 0.838)),
         pad("cream", (0.06, l * 0.60, 0.13), 5).moved((x + 0.010, mid - 0.02, 0.430)),
-        lathe("trim", [(0.062, 0), (0.056, 0.008), (0.001, 0.004)], 24)
+        lathe("trim", [(0.062, 0), (0.056, 0.008), (0.050, 0.004)], 24)
+        .join(
+            slab("dash:speaker", shapely.Point(0, 0).buffer(0.052, 12), 0.01)
+            .moved(turn=(0, 0, pi / 2))
+            .moved((0.005, 0, 0))
+        )
         .moved(turn=(0, 0, pi))
         .moved((x + 0.006, y0 + 0.17, 0.585)),
     )
@@ -340,5 +349,7 @@ body.join(
         "trim", box(-0.60, -1.72, 0.60, -1.06).buffer(-0.12).buffer(0.12).difference(well), 0.850
     ),
 )
+front, rear = doors["door_fl"], doors["door_rl"]
+shade((cabin, front, rear), (cabin, body, front, rear, front.mirrored(""), rear.mirrored("")))
 spot("eye_1", (0.36, 0.125, HEAD))
 spot("eye_2", (0.36, 0.90, 1.200))

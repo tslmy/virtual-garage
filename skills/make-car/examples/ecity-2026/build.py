@@ -1,6 +1,6 @@
 # /// script
 # requires-python = "==3.13.*"
-# dependencies = ["bpy==5.3.1", "numpy", "scipy", "shapely"]
+# dependencies = ["bpy==5.3.1", "numpy", "pillow", "scipy", "shapely"]
 # ///
 """永安小满, an invented electric city car of about 2026: puts the parts together and saves the car.
 

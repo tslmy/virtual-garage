@@ -59,6 +59,7 @@ from shape import (
     wing_r,
 )
 from shapely.geometry import Polygon, box
+from surfaces import surface
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -66,37 +67,34 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 for args in [
     ("paint", "#f1cb5a", 0, 0.38, 1, 1),
     ("roof", "#f4f1e8", 0, 0.35, 1, 1),
-    ("trim", "#1b1c1e", 0, 0.55),
-    ("rubber", "#101112", 0, 0.8),
-    ("under", "#0b0b0c", 0, 0.95),
     ("chrome", "#d8dadb", 1, 0.14),
     ("alloy", "#c9cbcc", 0.75, 0.3),
     ("dark_alloy", "#2c2e31", 0.5, 0.4),
     ("glass", "#0f1615", 0, 0.04, 0.36),
     ("clear", "#e8eef0", 0, 0.03, 0.14),
     ("red_glass", "#8e0a10", 0, 0.05, 0.55),
-    ("amber", "#d9690c", 0, 0.2),
     ("housing", "#26282b", 0.4, 0.3),
-    ("plate", "#8fcfa6", 0, 0.4),
-    ("white", "#eceded", 0, 0.5),
     ("mirror", "#cfd4d6", 1, 0.03),
-    ("cream", "#ddd8cc", 0, 0.8),
-    ("seat", "#d6d1c5", 0, 0.9),
-    ("sage", "#9ba892", 0, 0.95),
-    ("wheat", "#d9b85c", 0, 0.7),
-    ("cloth", "#eceae3", 0, 0.95),
-    ("carpet", "#77766f", 0, 1),
-    ("dash", "#66675f", 0, 0.8),
-    ("screen", "#07090b", 0, 0.12),
 ]:
     material(*args)
-for name, color, glow in (
-    ("ui_day", "#b9cfd2", (0.34, 0.42, 0.44)),
-    ("ui_leaf", "#5f8f74", (0.10, 0.30, 0.18)),
-    ("ui_dim", "#4a5a5c", (0.07, 0.10, 0.10)),
-    ("ui_text", "#eef3f2", (0.62, 0.66, 0.66)),
-):
-    material(name, color, 0, 0.4, glow=glow, shine=1.0)
+for args in [
+    ("trim", "#1b1c1e", "plastic"),
+    ("rubber", "#101112", "plastic"),
+    ("under", "#0b0b0c", "plastic"),
+    ("amber", "#d9690c", "gloss"),
+    ("plate", "#8fcfa6", "gloss"),
+    ("white", "#eceded", "gloss"),
+    ("cream", "#ddd8cc", "leather"),
+    ("seat", "#d6d1c5", "cloth"),
+    ("sage", "#9ba892", "cloth"),
+    ("wheat", "#d9b85c", "plastic"),
+    ("cloth", "#eceae3", "cloth"),
+    ("carpet", "#77766f", "carpet"),
+    ("dash", "#66675f", "leather"),
+    ("print", "#ffffff", "gloss"),  # shows a drawing in its own colours
+    ("lit", "#ffffff", "lit"),  # and this one glows
+]:
+    surface(*args)
 for name, colour, rough, glow in [
     ("lamp_head", "#f6f5f0", 0.2, (1, 0.97, 0.92)),
     ("lamp_tail", "#a80f14", 0.3, (1, 0.05, 0.04)),
@@ -365,7 +363,7 @@ def wheel():  # five grain-shaped windows in a smooth face, as electric cars lik
         (w, "dark_alloy", disc(0.19, 48), 0.030),
     ):
         plate_ = Part("")
-        for m, v, f, n in slab(mat, shape.segmentize(0.012), 0.026, 0.014).bits:
+        for m, v, f, n, *_ in slab(mat, shape.segmentize(0.012), 0.026, 0.014).bits:
             v = v - np.c_[0 * v[:, 0], dish(np.hypot(v[:, 0], v[:, 2])), 0 * v[:, 0]]
             plate_.add(m, v, f, None if n[0, 1] < -0.9 else n)
         part.join(plate_.moved(turn=(0, 0, pi / 2)).moved((0.066 - sink, 0, 0)))

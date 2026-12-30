@@ -46,7 +46,6 @@ from shape import (
     lamp_f,
     lamp_r,
     light_bar,
-    other,
     post,
     quarter,
     roof,
@@ -62,40 +61,41 @@ from shape import (
     win_r,
 )
 from shapely.geometry import Polygon, box
+from surfaces import surface
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 DOWN, INWARDS, UP = (0, 0, -1), (-1, 0, 0), (0, 0, 1)
 for args in [
     ("paint", "#162f5a", 0.45, 0.30, 1, 1),
-    ("trim", "#15171a", 0, 0.5),
-    ("gloss", "#0c0d10", 0, 0.12, 1, 1),
-    ("rubber", "#101112", 0, 0.8),
-    ("under", "#0b0b0c", 0, 0.95),
     ("satin", "#a9adb2", 0.9, 0.3),
     ("alloy", "#9ea3a9", 0.8, 0.3),
     ("glass", "#0b1016", 0, 0.04, 0.38),
     ("clear", "#e8eef0", 0, 0.03, 0.14),
     ("red_glass", "#8e0a10", 0, 0.05, 0.55),
-    ("amber", "#d9690c", 0, 0.2),
     ("bowl", "#c9ccce", 1, 0.16),
-    ("plate", "#b4e0bb", 0, 0.4),
-    ("white", "#eceded", 0, 0.5),
     ("mirror", "#cfd4d6", 1, 0.03),
-    ("grey", "#a5a29d", 0, 0.8),
-    ("seat", "#c6c2ba", 0, 0.8),
-    ("seat_mid", "#aeaaa3", 0, 0.9),
-    ("cloth", "#d3d1cc", 0, 0.95),
-    ("carpet", "#34353a", 0, 1),
-    ("dash", "#26282c", 0, 0.7),
     ("copper", "#a87552", 0.7, 0.35),
-    ("screen", "#090d12", 0, 0.12),
 ]:
     material(*args)
-material("ui_map", "#1b2a35", 0, 0.4, glow=(0.03, 0.06, 0.09), shine=1.0)
-material("ui_road", "#51697a", 0, 0.4, glow=(0.12, 0.20, 0.26), shine=1.0)
-material("ui_route", "#39c0b0", 0, 0.4, glow=(0.08, 0.60, 0.52), shine=1.0)
-material("ui_text", "#dfe8ee", 0, 0.4, glow=(0.6, 0.66, 0.7), shine=1.0)
+for args in [
+    ("trim", "#15171a", "plastic"),
+    ("gloss", "#0c0d10", "gloss"),
+    ("rubber", "#101112", "plastic"),
+    ("under", "#0b0b0c", "plastic"),
+    ("amber", "#d9690c", "gloss"),
+    ("plate", "#b4e0bb", "gloss"),
+    ("white", "#eceded", "gloss"),
+    ("grey", "#a5a29d", "leather"),
+    ("seat", "#c6c2ba", "leather"),
+    ("seat_mid", "#aeaaa3", "leather"),
+    ("cloth", "#d3d1cc", "cloth"),
+    ("carpet", "#34353a", "carpet"),
+    ("dash", "#26282c", "leather"),
+    ("print", "#ffffff", "gloss"),  # shows a drawing in its own colours
+    ("lit", "#ffffff", "lit"),  # and this one glows
+]:
+    surface(*args)
 material("lamp_head", "#f4f2ea", 0, 0.2, glow=(0.95, 0.97, 1))
 material("lamp_tail", "#a80f14", 0, 0.3, glow=(1, 0.05, 0.04))
 material("lamp_reverse", "#e9ebec", 0, 0.3, glow=(1, 1, 1))
@@ -161,9 +161,9 @@ pillar.onto(body, "dash", depth=0.058, hem=0.03)
 pillar.onto(body, "grey", depth=0.088, hem=0, back=True)  # the post between the doors
 sill.onto(body, "trim", depth=-0.004, hem=0.012)
 body.both()
-other(fender).keep(other(charge.grow(0.004))).onto(
-    body, "paint", hem=0
-)  # the flap is on the left only
+no_flap = Part("")  # the flap is on the left only
+fender.keep(charge.grow(0.004)).onto(no_flap, "paint", hem=0)
+body.join(no_flap.mirrored(""))
 charge.onto(body, "paint", hem=0.012)
 charge.grow(0.003).onto(body, "rubber", depth=0.012, hem=0)
 roof.cut(sunroof).onto(body, "paint", hem=0.014, hem_mat="rubber")
@@ -350,11 +350,11 @@ def wheel():
     bulge = lambda r: 0.011 * step(0.11, 0.20, r) - 0.012 * bump(r / 0.070)
 
     def dished(plate, x):
-        for i, (m, v, f, n) in enumerate(plate.bits):
+        for i, (m, v, f, n, *_) in enumerate(plate.bits):
             v = v - np.c_[0 * v[:, 0], bulge(np.hypot(v[:, 0], v[:, 2])), 0 * v[:, 0]]
             plate.bits[i] = (m, v, f, n)
         out = Part("")
-        [out.add(m, v, f, None if n[0, 1] < -0.9 else n) for m, v, f, n in plate.bits]
+        [out.add(m, v, f, None if n[0, 1] < -0.9 else n) for m, v, f, n, *_ in plate.bits]
         return out.moved(turn=(0, 0, pi / 2)).moved((x, 0, 0))
 
     w.join(
@@ -466,7 +466,6 @@ Panel(skin, BONNET, bonnet.shape.buffer(-0.004).difference(tub.shape)).onto(
 body.join(level("carpet", box(-0.46, -2.04, 0.46, -1.28), 0.47))
 boot.onto(hatch, "paint", grid=0.024, hem=0.02)
 boot.grow(-0.03).onto(hatch, "trim", depth=0.022, hem=0, back=True)
-hatch.bits = [b for b in hatch.bits]
 lamp_boot.onto(hatch, "red_glass", depth=-0.0012, hem=0.004, hem_mat="rubber")
 Panel(skin, TAIL, lamp_boot.shape.buffer(-0.004)).onto(
     hatch, "lamp_tail", grid=0.02, depth=-0.0006, hem=0

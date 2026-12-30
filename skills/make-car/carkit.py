@@ -18,6 +18,7 @@ from mathutils import Matrix, Vector
 from mathutils.geometry import delaunay_2d_cdt
 from scipy.interpolate import CubicSpline
 from shapely.geometry import Polygon, box
+from surfaces import KINDS, MATT, SHEET, finish, linear
 
 
 # ---------- formulas ----------
@@ -133,7 +134,8 @@ class Part:
     def __init__(self, name):
         self.name, self.bits = name, []
 
-    def add(self, mat, v, f, n=None):
+    def add(self, mat, v, f, n=None, uv=None):
+        """uv says where each point lies in the picture of 'material:picture', from 0 to 1."""
         v, f = np.asarray(v, float), np.asarray(f, int)
         if n is None:  # smooth, by the size of the faces round a point
             fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
@@ -142,13 +144,14 @@ class Part:
                 np.add.at(n, f[:, i], fn)
         n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
         f = facing(v, f, n)
-        self.bits.append((mat, v, f, n))
+        SHEET.wanted.add(mat)
+        self.bits.append((mat, v, f, n, uv, None))
         return self
 
     def mirrored(self, name):
         p = Part(name)
         m = np.array([-1, 1, 1])
-        p.bits = [(k, v * m, f[:, ::-1], n * m) for k, v, f, n in self.bits]
+        p.bits = [(k, v * m, f[:, ::-1], n * m, *more) for k, v, f, n, *more in self.bits]
         return p
 
     def both(self, start=0):  # adds the other side to the same part
@@ -159,7 +162,7 @@ class Part:
         r = np.eye(3)
         for a, axis in zip(turn, "XYZ"):
             r = np.array(Matrix.Rotation(a, 3, axis)) @ r
-        self.bits = [(k, v @ r.T + by, f, n @ r.T) for k, v, f, n in self.bits]
+        self.bits = [(k, v @ r.T + by, f, n @ r.T, *more) for k, v, f, n, *more in self.bits]
         return self
 
     def join(self, *others):
@@ -167,28 +170,51 @@ class Part:
             self.bits += o.bits
         return self
 
-    def build(self, origin=(0, 0, 0), parent=None):
-        mats = sorted({b[0] for b in self.bits})
-        at = np.cumsum([0] + [len(b[1]) for b in self.bits])
-        v = np.concatenate([b[1] for b in self.bits]) - origin
-        f = np.concatenate([b[2] + a for b, a in zip(self.bits, at)])
+    def build(self, origin=(0, 0, 0)):
+        bits = [dressed(*b) for b in self.bits]
+        mats = sorted({b[0] for b in bits})
+        for m in mats:
+            bpy.data.materials.get(m) or bpy.data.materials.new(m)
+        at = np.cumsum([0] + [len(b[1]) for b in bits])
+        v, normal, sheet, grain, light = (
+            np.concatenate([b[i] for b in bits]) for i in (1, 3, 4, 5, 6)
+        )
+        f = np.concatenate([b[2] + a for b, a in zip(bits, at)])
         me = bpy.data.meshes.new(self.name)
-        me.from_pydata(v.tolist(), [], f.tolist())
+        me.from_pydata((v - origin).tolist(), [], f.tolist())
         for m in mats:
             me.materials.append(bpy.data.materials[m])
         me.polygons.foreach_set(
-            "material_index",
-            np.concatenate([np.full(len(b[2]), mats.index(b[0])) for b in self.bits]),
+            "material_index", np.concatenate([np.full(len(b[2]), mats.index(b[0])) for b in bits])
         )
         me.polygons.foreach_set("use_smooth", np.ones(len(f), bool))
-        me.normals_split_custom_set_from_vertices(
-            np.concatenate([b[3] for b in self.bits]).tolist()
+        for name, uv in (("sheet", sheet), ("grain", grain)):
+            me.uv_layers.new(name=name).uv.foreach_set("vector", uv[f.ravel()].astype("f").ravel())
+        me.color_attributes.new("shade", "FLOAT_COLOR", "POINT").data.foreach_set(
+            "color", np.c_[light, light, light, np.ones(len(v))].astype("f").ravel()
         )
+        me.normals_split_custom_set_from_vertices(normal.tolist())
         me.validate(clean_customdata=False)
         o = bpy.data.objects.new(self.name, me)
         o.location = origin
         bpy.context.scene.collection.objects.link(o)
         return o
+
+
+def dressed(mat, v, f, n, uv=None, light=None):
+    """One piece with its real material, its place on the sheet, its grain and its soft shadows."""
+    name = mat.split(":")[0]
+    light = np.ones(len(v)) if light is None else light
+    if name not in MATT:
+        return name, v, f, n, v[:, :2] * 0, v[:, :2] * 0, light
+    kind = MATT[name][0]
+    sheet = SHEET.uv(mat, v[:, :2] * 0 if uv is None else uv)
+    side = np.abs(n[f].sum(1)).argmax(1)  # the grain is laid on from the side, the front or above
+    pairs, back = np.unique(np.c_[f.ravel(), np.repeat(side, 3)], axis=0, return_inverse=True)
+    i, side = pairs.T
+    grain = np.choose(side[:, None], [v[i][:, [1, 2]], v[i][:, [0, 2]], v[i][:, [0, 1]]])
+    grain = np.round(grain / KINDS[kind][0] * 128) / 128  # round numbers pack smaller
+    return kind, v[i], back.reshape(-1, 3), n[i], sheet[i], grain, light[i]
 
 
 def fill(poly, grid, rim=0):
@@ -312,7 +338,8 @@ class Panel:
                 ]
             )
             s = -1 if back else 1
-            part.add(mat, q, f, s * n)
+            x0, y0, x1, y1 = self.shape.bounds
+            part.add(mat, q, f, s * n, (v - (x0, y0)) / (x1 - x0, y1 - y0))
             if not hem:
                 continue
             for r in (poly.exterior, *poly.interiors):
@@ -384,7 +411,18 @@ def tube(mat, pts, r, n=10, closed=False):
 
 
 def pad(mat, size, power=5, n=9, shape=None):
-    """A stuffed box: a cube pulled towards a ball (power 2 is a ball, 9 nearly a box). shape(v) bends it further."""
+    """A stuffed box: a cube pulled towards a ball (power 2 is a ball, 9 nearly a box). shape(v) bends it further.
+    A picture goes on its upper side (+Z)."""
+    if ":" in mat:
+        whole = pad("", size, power, n, shape)
+        _, v, f, normal, *_ = whole.bits[0]
+        uv = np.stack(np.meshgrid(*[np.linspace(0, 1, n)] * 2, indexing="ij"), -1).reshape(-1, 2)
+        top, k = slice(n * n, 2 * n * n), len(f) // 6  # the second of the six sides looks up
+        return (
+            Part("")
+            .add(mat, v, np.r_[f[:k], f[2 * k :]], normal)
+            .add(mat, v[top], f[k : 2 * k] - n * n, normal[top], uv)
+        )
     s = np.linspace(-1, 1, n)
     vs, fs = [], []
     for ax in range(3):
@@ -410,14 +448,21 @@ def pad(mat, size, power=5, n=9, shape=None):
     )
 
 
+def upright(mat, length, height, thick, power=6):
+    """A pad on the left door, its picture towards the seats."""
+    return pad(mat, (length, height, thick), power).moved(turn=(pi / 2, 0, -pi / 2))
+
+
 def slab(mat, outline, thick, grid=1.0):
-    """A flat plate in X-Z with an outline (or shapely shape), its face towards -Y."""
+    """A flat plate in X-Z with an outline (or shapely shape), its face towards -Y. A picture fills the face."""
     part = Part("")
-    for p in polys(outline if hasattr(outline, "geom_type") else Polygon(outline), 1e-7):
+    outline = outline if hasattr(outline, "geom_type") else Polygon(outline)
+    x0, y0, x1, y1 = outline.bounds
+    for p in polys(outline, 1e-7):
         v, f = fill(p, grid)
         v3 = np.c_[v[:, 0], 0 * v[:, 0], v[:, 1]]
         n = np.tile([0.0, -1, 0], (len(v), 1))
-        part.add(mat, v3, f, n)
+        part.add(mat, v3, f, n, (v - (x0, y0)) / (x1 - x0, y1 - y0))
         for r in (p.exterior, *p.interiors):
             a = np.array(r.coords)
             k = len(a)
@@ -434,44 +479,14 @@ def slab(mat, outline, thick, grid=1.0):
     return part
 
 
+def cheeks(mat, side_view, x):
+    """Two flat pieces, drawn from the side as (y, z), that close the ends of a dashboard."""
+    return slab(mat, side_view, 0.002).moved((0, 0, 0), (0, 0, pi / 2)).moved((x, 0, 0)).both()
+
+
 rounded_rect = lambda w, h, r=0.008: (
     box(-w / 2, -h / 2, w / 2, h / 2).buffer(-r).buffer(r)
 )  # a rectangle with round corners
-
-
-def number(mat, text, x, z, h):  # digits drawn as on a calculator, for screens
-    at = [(0, 2), (1, 2), (1, 1), (0, 1), (0, 0), (1, 0)]
-    strokes = {
-        "0": (0, 1, 5, 4, 0),
-        "1": (1, 5),
-        "2": (0, 1, 2, 3, 4, 5),
-        "3": (0, 1, 2, 3, 2, 5, 4),
-        "4": (0, 3, 2, 1, 5),
-        "5": (1, 0, 3, 2, 5, 4),
-        "6": (1, 0, 4, 5, 2, 3),
-        "8": (0, 1, 5, 4, 0, 3, 2),
-    }
-    return Part("").join(
-        *[
-            slab(
-                mat,
-                shapely.LineString(
-                    [
-                        ((at[j][0] * 0.5 + i * 0.75 - len(text) * 0.375) * h, at[j][1] * 0.5 * h)
-                        for j in strokes[c]
-                    ]
-                ).buffer(h * 0.06),
-                0.0004,
-            ).moved((x, -0.0012, z))
-            for i, c in enumerate(text)
-        ]
-    )
-
-
-def dots(mat, w, pts, r=0.004):
-    return Part("").join(
-        *[slab(mat, rounded_rect(w, 2 * r, r * 0.9), 0.0004).moved((x, 0, z)) for x, z in pts]
-    )
 
 
 # ---------- materials, saving ----------
@@ -479,9 +494,7 @@ def material(name, color, metal=0.0, rough=0.5, alpha=1.0, coat=0.0, glow=None, 
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"].inputs
-    rgb = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    lin = [c / 12.92 if c < 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-    b["Base Color"].default_value = (*lin, 1)
+    b["Base Color"].default_value = (*linear(color), 1)
     b["Metallic"].default_value = metal
     b["Roughness"].default_value = rough
     b["Alpha"].default_value = alpha
@@ -502,12 +515,15 @@ def spot(name, at):
 
 
 def save(path):
+    finish()
     bpy.ops.export_scene.gltf(
         filepath=path,
         export_format="GLB",
         export_yup=True,
         export_apply=True,
         export_animations=False,
+        export_image_format="WEBP",
+        export_image_quality=82,
     )
     tri = {o.name: len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH"}
     print(sum(tri.values()), "triangles", tri)

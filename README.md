@@ -118,7 +118,7 @@ npm test
 
 `poster.jpg` 是浏览器打不开 3D 画面时显示的照片，换了车以后也换一张自己车库的截图。
 
-把 `index.html`、`garage.json`、`poster.jpg`、`cars`、`fonts`、`lib`、`snd`、`src`、`style`、`tex` 传到任何能放静态网页的地方就行，不需要服务器程序，也不会去别的网站取东西。没有车的时候一共 3 MB 左右，每辆车再加 1 到 3 MB。
+把 `index.html`、`garage.json`、`poster.jpg`、`cars`、`fonts`、`lib`、`snd`、`src`、`style`、`tex` 传到任何能放静态网页的地方就行，不需要服务器程序，也不会去别的网站取东西。没有车的时候一共 3 MB 左右，每辆样车再加 2 MB 左右。
 
 用 GitHub Pages 最省事：
 

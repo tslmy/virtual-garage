@@ -2,13 +2,27 @@
 
 from math import pi
 
+import drawings  # noqa: F401 (fills the sheet)
 import numpy as np
 import shapely
-from carkit import Part, grid_faces, lathe, pad, rounded_rect, slab, spot, step, tube
+from carkit import (
+    Part,
+    cheeks,
+    grid_faces,
+    lathe,
+    pad,
+    rounded_rect,
+    slab,
+    spot,
+    step,
+    tube,
+    upright,
+)
 from outside import badge, body, door_fl, door_rl, liner
 from scipy.interpolate import CubicSpline
 from shape import FLANK, REAR, arch_r, belt, panel, quarter, roof
-from shapely.geometry import Polygon, box
+from shapely.geometry import box
+from surfaces import shade
 
 # ---------- the cabin: beige below, dark dashboard, a strip of wood ----------
 cabin = Part("cabin")
@@ -49,13 +63,13 @@ def sweep(mat, profile, w=0.735, bow=0.06, n=24, x0=None):
         ],
         -1,
     )
-    f = grid_faces(n, len(c))
-    return Part("").add(mat, g, f)
+    uv = np.stack(np.meshgrid(np.linspace(1, 0, n), np.linspace(0, 1, len(c)), indexing="ij"), -1)
+    return Part("").add(mat, g, grid_faces(n, len(c)), uv=uv.reshape(-1, 2))
 
 
 into_cabin(
     sweep(
-        "dash",
+        "dash:dash_top",
         [
             (-0.88, 0.960),
             (-0.66, 0.985),
@@ -66,6 +80,26 @@ into_cabin(
         ],
     ),
     sweep("beige", [(-0.388, 0.855), (-0.395, 0.76), (-0.420, 0.64), (-0.50, 0.52), (-0.62, 0.45)]),
+)
+
+
+into_cabin(
+    cheeks(
+        "dash",
+        [
+            (-0.940, 0.960),
+            (-0.720, 0.985),
+            (-0.530, 0.972),
+            (-0.455, 0.940),
+            (-0.435, 0.895),
+            (-0.448, 0.855),
+            (-0.455, 0.760),
+            (-0.480, 0.640),
+            (-0.560, 0.520),
+            (-0.680, 0.450),
+        ],
+        0.733,
+    )
 )
 
 
@@ -89,56 +123,28 @@ def vent(x, z, w=0.11, h=0.062):
 
 
 into_cabin(
-    onto_dash(
-        slab("silver", rounded_rect(0.262, 0.325, 0.02), 0.03).moved((0, -0.010, 0)), 0, 0.745
-    ),
-    vent(-0.062, 0.868),
-    vent(0.062, 0.868),
-    vent(0.640, 0.868, 0.10),
-    vent(-0.640, 0.868, 0.10),
+    vent(-0.062, 0.868), vent(0.062, 0.868), vent(0.640, 0.868, 0.10), vent(-0.640, 0.868, 0.10)
 )
-into_cabin(
-    onto_dash(
-        slab("dash", rounded_rect(0.236, 0.100), 0.004)
-        .moved((0, -0.014, 0))
-        .join(slab("screen", rounded_rect(0.150, 0.030, 0.004), 0.002).moved((0, -0.0165, 0.026))),
-        0,
-        0.772,
-    )
+console = slab("silver", rounded_rect(0.262, 0.325, 0.02), 0.03).join(
+    slab("lit:radio", rounded_rect(0.240, 0.102), 0.003).moved((0, -0.002, 0.027)),
+    slab("print:climate", rounded_rect(0.240, 0.096), 0.002).moved((0, -0.001, -0.084)),
 )
-for x in (-0.095, 0.095):
-    into_cabin(
-        onto_dash(
-            lathe("silver", [(0.014, 0), (0.013, 0.016), (0.0005, 0.017)], 20, "Y").moved(
-                (0, -0.014, 0)
-            ),
-            x,
-            0.776,
-        )
+for x in (-0.099, 0.099):
+    knob = lathe("silver", [(0.014, 0), (0.013, 0.016), (0.0005, 0.017)], 20, "Y")
+    console.join(knob.moved((x, -0.002, 0.052)))
+for x in (-0.072, 0, 0.072):
+    console.join(
+        lathe("dash", [(0.021, 0), (0.019, 0.014), (0.0005, 0.015)], 24, "Y").moved(
+            (x, -0.001, -0.0855)
+        ),
+        slab("white", box(-0.001, 0.007, 0.001, 0.018), 0.001).moved((x, -0.0165, -0.0855)),
     )
-for k in range(6):
-    into_cabin(
-        onto_dash(
-            slab("silver", rounded_rect(0.026, 0.013, 0.003), 0.003).moved((0, -0.0175, 0)),
-            (k - 2.5) * 0.031,
-            0.752,
-        )
-    )
-for x in (-0.078, 0, 0.078):
-    into_cabin(
-        onto_dash(
-            lathe("dash", [(0.026, 0), (0.024, 0.014), (0.0005, 0.015)], 24, "Y")
-            .moved((0, -0.012, 0))
-            .join(slab("white", box(-0.001, 0.008, 0.001, 0.022), 0.001).moved((0, -0.028, 0))),
-            x,
-            0.662,
-        )
-    )
+into_cabin(onto_dash(console.moved((0, -0.010, 0)), 0, 0.745))
 for x, w in ((-0.43, 0.56), (0.60, 0.16)):
     into_cabin(
-        onto_dash(slab("wood", rounded_rect(w, 0.040), 0.006).moved((0, -0.008, 0)), x, 0.826)
+        onto_dash(slab("print:wood", rounded_rect(w, 0.040), 0.006).moved((0, -0.008, 0)), x, 0.826)
         if w < 0.2
-        else sweep("wood", [(-0.379, 0.806), (-0.376, 0.846)], -0.150, 0.06, 12, -0.70).moved(
+        else sweep("print:wood", [(-0.379, 0.806), (-0.376, 0.846)], -0.150, 0.06, 12, -0.70).moved(
             (0, 0.010, 0)
         )
     )
@@ -159,36 +165,22 @@ into_cabin(
 
 # dials under a hood, steering wheel, levers
 into_cabin(pad("dash", (0.38, 0.24, 0.115), 3.5, 12).moved((0.36, -0.455, 0.968)))
-dials = slab("under", rounded_rect(0.315, 0.092, 0.04), 0.004)
+dials = slab("lit:dials", rounded_rect(0.315, 0.094, 0.04), 0.004)
 for x in (-0.078, 0.078):
+    ring = shapely.Point(0, 0).buffer(0.0455, 24).difference(shapely.Point(0, 0).buffer(0.0435, 24))
     dials.join(
-        slab(
-            "silver",
-            Polygon(
-                [(0.043 * np.cos(a), 0.043 * np.sin(a)) for a in np.linspace(0, 2 * pi, 49)[:-1]]
-            ).difference(shapely.Point(0, 0).buffer(0.040)),
-            0.003,
-        ).moved((x, -0.003, 0))
-    )
-    for k in range(13):
-        a = -0.75 - k * (2 * pi - 1.64) / 12
-        dials.join(
-            slab("white", box(-0.0008, 0.030, 0.0008, 0.037), 0.0005)
-            .moved((0, -0.0012, 0))
-            .moved(turn=(0, pi + a + 0.82 - 0.75, 0))
-            .moved((x, 0, 0))
-        )
-    dials.join(
-        slab("red", box(-0.001, -0.006, 0.001, 0.033), 0.0005)
-        .moved((0, -0.002, 0))
-        .moved(turn=(0, -2.2, 0))
-        .moved((x, 0, 0))
+        slab("silver", ring, 0.004).moved((x, -0.004, 0)),
+        slab("red", box(-0.001, -0.006, 0.001, 0.034), 0.0005)
+        .moved((0, -0.003, 0))
+        .moved(turn=(0, -0.75 * pi, 0))
+        .moved((x, 0, 0)),
+        lathe("trim", [(0.006, 0), (0.005, 0.005), (0.0005, 0.006)], 16, "Y").moved((x, 0, 0)),
     )
 into_cabin(dials.moved(turn=(-0.16, 0, pi)).moved((0.36, -0.330, 0.962)))
 ring = np.linspace(0, 2 * pi, 48, endpoint=False)
 w = tube("dash", np.c_[0.186 * np.cos(ring), 0 * ring, 0.186 * np.sin(ring)], 0.0155, 12, True)
 w.join(
-    pad("beige", (0.165, 0.055, 0.135), 3).moved((0, 0.008, -0.004)),
+    pad("beige:hub", (0.165, 0.135, 0.055), 3).moved(turn=(pi / 2, 0, 0)).moved((0, 0.008, -0.004)),
     badge(0.050).moved((0, -0.0195, 0.004)),
 )
 for a in (0.10, pi - 0.10, -1.15, pi + 1.15):
@@ -227,7 +219,7 @@ into_cabin(
     pad("dash", (0.17, 0.30, 0.02), 4).moved((0, -0.14, 0.488)),
     pad("dash", (0.09, 0.11, 0.07), 2.6).moved((0, -0.16, 0.505)),
     tube("silver", [(0, -0.16, 0.52), (0, -0.145, 0.60)], 0.007, 8),
-    pad("dash", (0.046, 0.050, 0.065), 2.6).moved((0, -0.142, 0.625)),
+    pad("print:knob", (0.046, 0.050, 0.065), 2.6).moved((0, -0.142, 0.625)),
 )
 into_cabin(
     tube("dash", [(0.045, 0.16, 0.50), (0.045, 0.02, 0.555)], [0.016, 0.013], 10),
@@ -242,19 +234,27 @@ def seat(w, x, y, bench=False):
         v + np.c_[0 * v[:, :2], k * step(a - 0.05, a + 0.035, np.abs(v[:, 0])) * (v[:, 2] > 0)]
     )
     m = 0.17 if not bench else 0.60
+    kind = "bench" if bench else "seat"
     s.join(
-        pad("seat", (w, 0.53, 0.165), 4, 15, lambda v: side_up(v, 0.022, m)).moved((0, 0, 0.435)),
-        pad("seat_mid", (2 * m - 0.05, 0.42, 0.05), 5, 9).moved((0, -0.01, 0.508)),
+        pad(f"seat:{kind}_base", (w, 0.53, 0.175), 5, 19, lambda v: side_up(v, 0.022, m)).moved(
+            (0, 0, 0.435)
+        ),
     )
-    back = pad("seat", (w - 0.02, 0.62, 0.13), 4, 15, lambda v: side_up(v, 0.030, m)).join(
-        pad("seat_mid", (2 * m - 0.05, 0.47, 0.04), 5, 9).moved((0, -0.03, 0.058))
-    )
+    back = pad(f"seat:{kind}_back", (w - 0.02, 0.62, 0.14), 5, 19, lambda v: side_up(v, 0.030, m))
     s.join(
         back.moved(turn=(pi / 2 + 0.0, 0, 0))
         .moved((0, 0, 0.31))
         .moved(turn=(-0.30, 0, 0))
         .moved((0, 0.22, 0.47))
     )
+    if not bench:
+        s.join(
+            pad("seat:pocket", (0.36, 0.30, 0.03), 7)
+            .moved(turn=(pi / 2, 0, pi))
+            .moved((0, 0.095, 0.27))
+            .moved(turn=(-0.30, 0, 0))
+            .moved((0, 0.22, 0.47))
+        )
     for hx in (-0.36, 0.36) if bench else (0,):
         s.join(
             pad("seat", (0.255, 0.095, 0.165 if not bench else 0.13), 3, 12)
@@ -277,6 +277,7 @@ for x in (0.36, -0.36):
     )
 into_cabin(seat(1.34, 0, 1.00, True), sweep("carpet", [(1.36, 0.985), (1.72, 1.010)], 0.66, 0, 6))
 
+
 # door trims
 for part, y0, y1 in ((door_fl, -0.60, 0.36), (door_rl, 0.45, 1.02)):
     c, l = (y0 + y1) / 2, y1 - y0
@@ -287,15 +288,15 @@ for part, y0, y1 in ((door_fl, -0.60, 0.36), (door_rl, 0.45, 1.02)):
         )
     )
     part.join(
-        pad("seat", (0.05, l * 0.86, 0.20), 6).moved((x, c, 0.765)),
+        upright("seat:door", l * 0.86, 0.20, 0.05).moved((x, c, 0.765)),
         pad("beige", (0.085, l * 0.74, 0.055), 4).moved((x - 0.025, c + 0.03, 0.690)),
-        pad("dash", (0.055, 0.16, 0.012), 5, 8).moved((x - 0.040, c - 0.06, 0.718)),
+        pad("print:switches", (0.055, 0.16, 0.012), 7, 8).moved((x - 0.040, c - 0.06, 0.718)),
         pad("chrome", (0.02, 0.10, 0.022), 4, 8).moved((x - 0.030, c - 0.20, 0.815)),
         pad("dash", (0.035, 0.09, 0.05), 4, 8).moved((x - 0.010, c - 0.20, 0.815)),
         pad("beige", (0.06, l * 0.60, 0.13), 5).moved((x + 0.010, c - 0.05, 0.420)),
-        lathe("trim", [(0.066, 0), (0.060, 0.008), (0.001, 0.004)], 24)
-        .moved(turn=(0, 0, pi))
-        .moved((x + 0.010, y0 + 0.16, 0.560)),
+        slab("dash:speaker", shapely.Point(0, 0).buffer(0.066, 12), 0.02)
+        .moved(turn=(0, 0, -pi / 2))
+        .moved((x - 0.006, y0 + 0.16, 0.560)),
     )
 
 into_cabin(liner("beige", REAR, 0.366, 0.485, 0.10).both())
@@ -337,5 +338,9 @@ under_bonnet(
 )
 for x in (0.62, -0.62):
     under_bonnet(pad("under", (0.10, 0.74, 0.36), 8, 6).moved((x, -1.34, 0.62)))
+shade(
+    (cabin, door_fl, door_rl),
+    (cabin, body, door_fl, door_rl, door_fl.mirrored(""), door_rl.mirrored("")),
+)
 spot("eye_1", (0.36, 0.20, 1.165))
 spot("eye_2", (0.36, 1.02, 1.150))

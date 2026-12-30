@@ -182,10 +182,6 @@ def half(p):
     return Panel(skin, p.chart, p.shape.intersection(box(-0.05, -9, 9, 9)))
 
 
-def other(p):
-    return Panel(skin, p.chart, shapely.affinity.scale(p.shape, -1, 1, origin=(0, 0)))
-
-
 def twin(p, chart=None):
     s = p.on(chart or p.chart)
     return Panel(skin, chart or p.chart, shapely.affinity.scale(s, -1, 1, origin=(0, 0)).union(s))

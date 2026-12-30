@@ -40,6 +40,8 @@ function finishMaterial(car, original, isCabin) {
     material.transparent = true;
     material.opacity = Math.min(material.opacity, 0.35);
   }
+  // Drawings on the doors and the dash are seen at a slant, and would blur into stains.
+  for (const picture of [material.map, material.normalMap]) if (picture) picture.anisotropy = 4;
   const isGlass = material.transparent;
   if (isGlass) material.depthWrite = false;
   else material.side = THREE.DoubleSide;
