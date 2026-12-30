@@ -1,0 +1,7 @@
+{
+  "name": "测试用的方盒子",
+  "short": "方盒子",
+  "about": "不是真的车，只用来测试。",
+  "length": 4.22,
+  "sounds": { "horn": "horn.mp3" }
+}

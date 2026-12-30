@@ -1,0 +1,176 @@
+/*
+ * What a car can do is worked from a row of cabin switches, as beside the wheel of an ordinary petrol car: a sunken panel
+ * of grained black plastic whose lower lip catches the light, and in it the keys, a hair apart, a little domed, their
+ * symbols printed in white. A key that stays on, or blinks a lamp, has a small amber window.
+ */
+.keys {
+  --plastic: url('../tex/plastic.png') 0 0;
+  --window-off: #4a3212;
+  --window-on: #ffc04a;
+  --window-glow: 0 0 0 1px rgb(0 0 0 / 0.45), 0 0 7px 1px rgb(255 160 30 / 0.75);
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 7px;
+  border-radius: 12px;
+  background:
+    var(--plastic) / 48px,
+    linear-gradient(#0d0e0e, #17191a);
+  box-shadow:
+    inset 0 2px 3px rgb(0 0 0 / 0.95),
+    inset 0 -1px 0 rgb(255 255 255 / 0.2),
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    inset -1px 0 0 rgb(255 255 255 / 0.06),
+    0 0 0 1px #060707,
+    0 2px 0 -0.5px rgb(255 255 255 / 0.28),
+    var(--shadow);
+}
+
+.keys button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-height: 66px;
+  padding: 13px 2px 6px;
+  border-radius: 3px;
+  background:
+    var(--plastic) / 34px,
+    radial-gradient(120% 70% at 50% 0, rgb(255 255 255 / 0.09), transparent),
+    linear-gradient(#323536, #25282a 45%, #1b1d1e);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 1px 0 0 rgb(255 255 255 / 0.1),
+    inset -1px 0 0 rgb(0 0 0 / 0.4),
+    inset 0 -2px 1px rgb(0 0 0 / 0.5),
+    0 2px 2px rgb(0 0 0 / 0.9),
+    0 0 0 1px #050606;
+  color: #eceae4;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.keys button:first-child {
+  border-radius: 7px 3px 3px 7px;
+}
+
+.keys button:last-child {
+  border-radius: 3px 7px 7px 3px;
+}
+
+.keys .icon {
+  width: 35px;
+  height: 28px;
+  stroke-width: 1.6;
+}
+
+/* The amber window. */
+.keys [aria-pressed]::before,
+.keys .blinks::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 1.5px;
+  background: var(--window-off);
+  box-shadow:
+    inset 0 1px 1px rgb(0 0 0 / 0.7),
+    0 0 0 1px rgb(0 0 0 / 0.55),
+    0 1px 0 1px rgb(255 255 255 / 0.07);
+}
+
+.keys [aria-pressed='true']::before {
+  background: var(--window-on);
+  box-shadow: var(--window-glow);
+}
+
+.keys .blink::before {
+  animation: blink 0.19s steps(1) 4;
+}
+
+@keyframes blink {
+  0% {
+    background: var(--window-on);
+    box-shadow: var(--window-glow);
+  }
+
+  55% {
+    background: var(--window-off);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55);
+  }
+}
+
+/* Pressed, the key goes down into the panel: its top edge falls into shadow, and the lit lip is gone. */
+.keys button:active {
+  background:
+    var(--plastic) / 34px,
+    linear-gradient(#151718, #1e2122);
+  box-shadow:
+    inset 0 4px 5px rgb(0 0 0 / 0.85),
+    inset 0 0 0 1px rgb(0 0 0 / 0.5),
+    0 0 0 1px #050606;
+}
+
+.keys button:active::before,
+.keys button:active > * {
+  translate: 0 2px;
+}
+
+.keys button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* With the ceiling lights out the symbols are lit from behind, as they are on the road at night. */
+.dark .keys button {
+  color: #ffc98a;
+}
+
+.dark .keys .icon {
+  filter: drop-shadow(0 0 2px rgb(255 140 40 / 0.6));
+}
+
+@media (max-width: 560px) {
+  .keys {
+    padding: 5px;
+  }
+
+  .keys button {
+    min-height: 58px;
+    padding-top: 11px;
+    padding-bottom: 5px;
+  }
+
+  .keys .icon {
+    width: 32px;
+    height: 26px;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .keys button {
+    min-height: 58px;
+    padding-top: 11px;
+    padding-bottom: 4px;
+  }
+
+  .keys .icon {
+    width: 32px;
+    height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keys .blink::before {
+    animation: none;
+  }
+}

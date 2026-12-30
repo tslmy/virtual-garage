@@ -1,0 +1,182 @@
+/*
+ * Boards hang in the garage. Small ones fold down from their top edge. The card and the board with the seat question
+ * drop from the ceiling, swing and settle, the white board a moment behind the blue sign. On upright screens these two
+ * stand at the bottom, so they come up from the floor and rock. Hiding goes the same way back, but quickly.
+ * A browser that doesn't know these rules shows and hides them at once.
+ */
+#card,
+#seat-chooser,
+#help,
+.tip {
+  /* Where a board is while it is hidden, and how it hangs there. */
+  --away: 0 0;
+  --tilt: rotateX(-90deg);
+  --swing: 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+
+  transform: perspective(1400px);
+  transform-origin: var(--hinge, top);
+  transition:
+    translate 0.36s cubic-bezier(0.2, 0.8, 0.3, 1),
+    transform var(--swing);
+}
+
+#card,
+#seat-chooser {
+  --away: 0 calc(100% + 40px);
+  --tilt: rotateX(16deg) rotateZ(-2.2deg);
+  --hinge: bottom;
+  /* A spring that has been worked out beforehand. */
+  --swing: 1.2s 0.08s
+    linear(
+      0,
+      0.133,
+      0.444,
+      0.801,
+      1.102,
+      1.288,
+      1.346,
+      1.3,
+      1.193,
+      1.069,
+      0.965,
+      0.9,
+      0.88,
+      0.896,
+      0.933,
+      0.976,
+      1.012,
+      1.022,
+      1.026,
+      1.021,
+      1.012,
+      1.004,
+      0.998,
+      0.996,
+      1
+    );
+}
+
+@media (orientation: landscape) {
+  #card,
+  #seat-chooser {
+    --away: 0 -100vh;
+    --tilt: rotateX(-16deg) rotateZ(-4.5deg);
+    --hinge: top;
+  }
+}
+
+.car-board {
+  transform: perspective(1400px);
+  transform-origin: top;
+  transition: transform 0.7s 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+#card[hidden],
+#seat-chooser[hidden],
+#help[hidden],
+.tip[hidden] {
+  translate: var(--away);
+  transform: perspective(1400px) var(--tilt);
+  pointer-events: none;
+  transition:
+    0.18s ease-in,
+    display 0.18s allow-discrete;
+}
+
+@starting-style {
+  #card,
+  #seat-chooser,
+  #help,
+  .tip {
+    translate: var(--away);
+    transform: perspective(1400px) var(--tilt);
+  }
+
+  .car-board {
+    transform: perspective(1400px) rotateX(-26deg);
+  }
+}
+
+/* ---------- the blue sign folds and turns ---------- */
+
+/*
+ * The sign stands on the white board. As the board scrolls up, the sign's top edge tips backwards by --fold, from 0 to 1,
+ * flat and out of sight. For the next car it turns over by --turn. src/view/camera.js and src/card.js set the two.
+ */
+@property --fold {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --turn {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+
+.car-sign {
+  /* The cosine of the angle keeps the top edge on one line, the sine brings the light. */
+  --upright: clamp(0, 1 - var(--fold), 1);
+  --tipped: sqrt(1 - pow(var(--upright) * cos(var(--turn)), 2));
+
+  transform-origin: bottom;
+  transform: translateY(-100%) perspective(calc(500px + 900px * var(--upright)))
+    translateY(calc(100% * var(--upright))) rotateX(acos(var(--upright))) translateY(-50%)
+    rotateX(var(--turn)) translateY(50%);
+  /* The crease above the board darkens. */
+  background-image: linear-gradient(#0000 40%, rgb(0 0 0 / calc(0.6 * var(--tipped))));
+}
+
+/* The glare of a headlamp off to the left slides across the blue. Screened on, it leaves the white white. */
+.car-sign::before {
+  --glare: calc(85% * var(--tipped) - 15%) calc(115% - 75% * var(--tipped));
+
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      12% 46% at var(--glare),
+      rgb(255 246 224 / 0.85),
+      rgb(255 240 215 / 0.28) 40%,
+      #0000
+    ),
+    radial-gradient(46% 130% at var(--glare), rgb(150 190 255 / 0.6), #0000),
+    linear-gradient(rgb(150 185 235 / 0.4), #0000 60%);
+  mix-blend-mode: screen;
+  opacity: var(--tipped);
+  pointer-events: none;
+}
+
+/* Its back, bare metal with two rails, shows while the sign faces away: then the cosine is below zero. */
+.car-sign::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(#0000 20%, #84898c 20% 32%, #0000 32% 68%, #84898c 68% 80%, #0000 80%), #b7bbbd;
+  opacity: calc(-999 * cos(var(--turn)));
+  pointer-events: none;
+}
+
+/* Where the card scrolls, its top edge fades. */
+@media (min-height: 431px) and (max-height: 650px) {
+  #card {
+    --faded-edge: linear-gradient(rgb(0 0 0 / calc(8 - 7 * var(--fold))), #000 16px);
+
+    -webkit-mask: var(--faded-edge);
+    mask: var(--faded-edge);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}

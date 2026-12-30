@@ -1,0 +1,38 @@
+# What runs before every commit, by prek (https://prek.j178.dev). npm install switches it on.
+# All of it at once, over all files: npm run tidy
+
+minimum_prek_version = "0.6.0"
+
+# Other people's code stays as it came.
+exclude = { glob = ["lib/**", "fonts/**", "package-lock.json"] }
+
+# Checks that come with prek itself.
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-added-large-files", args = ["--maxkb=12288"] }, # as large as a car may be
+  { id = "check-case-conflict" },
+  { id = "check-merge-conflict" },
+  { id = "detect-private-key" },
+  { id = "fix-byte-order-marker" },
+  { id = "trailing-whitespace" },
+  { id = "end-of-file-fixer" },
+]
+
+# Tools that npm install brought, in the versions that package.json names.
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "oxlint"
+name = "find mistakes in the code (oxlint)"
+language = "system"
+entry = "npx oxlint --fix --deny-warnings"
+types = ["javascript"]
+
+[[repos.hooks]]
+id = "prettier"
+name = "tidy up (prettier)"
+language = "system"
+entry = "npx prettier --write --log-level=warn --ignore-unknown"
+types = ["text"]

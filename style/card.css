@@ -1,0 +1,362 @@
+/* The car on the turntable: its sign, and under it a white board with the particulars, as on one post. */
+#card {
+  /* This shadow fits in the padding. A box that scrolls cuts off a larger one in a straight line. */
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.45);
+
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 6px);
+  width: min(520px, calc(100% - 8px));
+  max-height: 62vh;
+  margin: 0 auto;
+  padding: 4px;
+  overflow: hidden auto;
+}
+
+/* ---------- the sign ---------- */
+
+.car-sign {
+  position: sticky;
+  top: 0;
+  padding: 18px 20px 17px;
+  border-radius: 11px;
+}
+
+.electric .car-sign,
+.electric #close,
+.electric #sit {
+  --ground: var(--green);
+}
+
+#bay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+#name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-top: 15px;
+}
+
+#name span {
+  white-space: nowrap;
+}
+
+#name small {
+  font-size: 0.6em;
+  letter-spacing: 0.03em;
+}
+
+/* In the sign's upper right corner. */
+#close {
+  --ground: var(--blue);
+
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 15px;
+  border-radius: 0 7px;
+  background: #fff;
+  color: var(--ground);
+  font-size: 17px;
+  letter-spacing: 0.035em;
+}
+
+#close .arrow {
+  width: 22px;
+  height: 13px;
+  margin: 0 -4px;
+  transform: rotate(90deg);
+}
+
+#close:active {
+  filter: brightness(0.88);
+}
+
+#close:focus-visible {
+  outline-offset: -5px;
+}
+
+/* ---------- the board ---------- */
+
+.car-board {
+  margin-top: 5px;
+  padding: 16px 18px 18px;
+  border-radius: 11px;
+}
+
+#maker,
+#about,
+#facts,
+.hint {
+  font-family: var(--sign-font);
+}
+
+#maker {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: 0.03em;
+}
+
+#about {
+  margin: 3px 0 0;
+  color: var(--grey);
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+
+#facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 9px 16px;
+  margin: 13px 0 15px;
+}
+
+#facts dt {
+  color: var(--grey);
+}
+
+#facts dd {
+  margin: 0;
+}
+
+#paint {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
+
+#paint i {
+  width: 34px;
+  height: 18px;
+  border-radius: 3px;
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 45%), var(--paint);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.28);
+}
+
+/* One line for each car, thick and blue for this one. */
+.length {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0, 1fr) 4.1em;
+  align-items: center;
+  gap: 10px;
+  color: #62696d;
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.length i {
+  position: relative;
+  display: block;
+  height: 2px;
+  background: #b4babd;
+}
+
+.length i::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -3px;
+  width: 2px;
+  height: 8px;
+  background: inherit;
+}
+
+.length em {
+  font-style: normal;
+  text-align: end;
+}
+
+.length small {
+  font-size: 0.667em;
+}
+
+.length.current {
+  color: var(--black);
+}
+
+.length.current i {
+  height: 6px;
+  background: var(--blue);
+}
+
+.electric .length.current i {
+  background: var(--green);
+}
+
+.length.current i::after {
+  display: none;
+}
+
+#sit {
+  width: 100%;
+  min-height: 54px;
+  margin-bottom: 10px;
+  font-size: 21px;
+}
+
+.neighbours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* On the board, signs lie flat. */
+#sit {
+  box-shadow:
+    inset 0 0 0 2px var(--ground),
+    inset 0 0 0 4px var(--print);
+}
+
+.neighbours .sign {
+  box-shadow: inset 0 0 0 2px var(--black);
+}
+
+#previous .arrow {
+  transform: scaleX(-1);
+}
+
+.hint {
+  margin: 12px 0 0;
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- sizes of screens ---------- */
+
+/* Tablets and computers: at the side. */
+@media (min-width: 820px) and (min-height: 561px) and (min-aspect-ratio: 115/100) {
+  #card {
+    left: auto;
+    right: calc(var(--safe-right) + 16px);
+    bottom: calc(var(--safe-bottom) + 12px);
+    width: 396px;
+    max-height: calc(100% - 108px);
+  }
+}
+
+/* Phones held upright. */
+@media (max-width: 560px) {
+  .car-sign {
+    padding: 11px 16px 12px;
+  }
+
+  #name {
+    margin-top: 9px;
+    font-size: 32px;
+  }
+
+  .car-board {
+    padding: 11px 13px 13px;
+  }
+
+  #maker {
+    font-size: 17px;
+  }
+
+  #about {
+    margin-top: 0;
+    letter-spacing: 0;
+  }
+
+  #facts {
+    gap: 4px 14px;
+    margin: 6px 0 9px;
+  }
+
+  .length {
+    font-size: 16px;
+    line-height: 1.36;
+  }
+
+  #sit {
+    min-height: 50px;
+    margin-bottom: 8px;
+  }
+
+  .neighbours {
+    margin-top: 8px;
+  }
+
+  .hint {
+    display: none;
+  }
+}
+
+/* Phones on their side. */
+@media (max-height: 560px) and (orientation: landscape) {
+  #card {
+    left: auto;
+    right: calc(var(--safe-right) + 10px);
+    width: min(372px, 46vw);
+    max-height: calc(100% - 20px);
+  }
+
+  .car-sign {
+    padding: 8px 15px 9px;
+  }
+
+  #name {
+    margin-top: 5px;
+    font-size: 25px;
+  }
+
+  .car-board {
+    padding: 10px 13px 12px;
+  }
+
+  #maker {
+    font-size: 16px;
+  }
+
+  #facts {
+    margin: 6px 0 9px;
+  }
+
+  #sit {
+    min-height: 46px;
+    margin-bottom: 7px;
+  }
+
+  .neighbours {
+    margin-top: 7px;
+  }
+
+  .neighbours .sign {
+    min-height: 44px;
+  }
+
+  .hint,
+  #about,
+  #facts dt:nth-of-type(2),
+  #lengths {
+    display: none;
+  }
+
+  /* The switches make room for the card. */
+  body:has(#card:not([hidden])) #switches {
+    right: auto;
+    left: calc(var(--safe-left) + 100px);
+  }
+}

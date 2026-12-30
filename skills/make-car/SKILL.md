@@ -36,29 +36,55 @@ description: 给“虚拟车库”这个 3D 地下车库做一辆车，或者修
 
 车头朝 -Y，车顶朝 +Z，车的左边是 +X，单位是米。对象的名字就是节点的名字。
 
+不用先装 Blender。装好 [uv](https://docs.astral.sh/uv/) 以后，一行就能运行下面这样的脚本，缺的东西它自己装（第一次要下载几百 MB）：
+
+```bash
+uv run --no-project --python 3.13 --with bpy car.py
+```
+
 ```python
 import bpy
 from mathutils import Matrix, Vector
 
-def hinge(name, point):          # 把原点移到铰链或车轴，形状不动
-    o = bpy.data.objects[name]; bpy.context.view_layer.update(); p = Vector(point)
-    o.data.transform(Matrix.Translation(-p) @ o.matrix_world); o.matrix_world = Matrix.Translation(p)
 
-def eye(name, point):            # 眼睛的位置，是个空对象
-    o = bpy.data.objects.new(name, None); o.location = point; bpy.context.scene.collection.objects.link(o)
+def set_hinge(name, point):
+    """把原点移到铰链或车轴上，形状不动。"""
+    part = bpy.data.objects[name]
+    bpy.context.view_layer.update()
+    to_point = Matrix.Translation(Vector(point))
+    part.data.transform(to_point.inverted() @ part.matrix_world)
+    part.matrix_world = to_point
 
-hinge('door_fl', (0.80, -0.90, 0.60)); hinge('hood', (0, -0.95, 0.84)); hinge('hatch', (0, 1.20, 1.45)); hinge('wheel_fl', (0.72, -1.30, 0.30))
-eye('eye_1', (0.36, 0.15, 1.20)); eye('eye_2', (0.36, 0.95, 1.22))
 
-bpy.ops.export_scene.gltf(filepath='car-raw.glb', export_format='GLB', export_yup=True, export_apply=True, export_animations=False)
+def add_eye(name, point):
+    """眼睛的位置，是个空对象。"""
+    eye = bpy.data.objects.new(name, None)
+    eye.location = point
+    bpy.context.scene.collection.objects.link(eye)
+
+
+set_hinge('door_fl', (0.80, -0.90, 0.60))
+set_hinge('hood', (0, -0.95, 0.84))
+set_hinge('hatch', (0, 1.20, 1.45))
+set_hinge('wheel_fl', (0.72, -1.30, 0.30))
+add_eye('eye_1', (0.36, 0.15, 1.20))
+add_eye('eye_2', (0.36, 0.95, 1.22))
+
+bpy.ops.export_scene.gltf(
+    filepath='car-raw.glb',
+    export_format='GLB',
+    export_yup=True,
+    export_apply=True,
+    export_animations=False,
+)
 ```
 
-数字要换成这辆车的。有修改器的对象先应用修改器，再用 `hinge`。
+数字要换成这辆车的。有修改器的对象先应用修改器，再用 `set_hinge`。
 
 ## 压缩和检查
 
 ```bash
-npm install                                      # 只要一次
+npm install                                      # 只要一次，装好这里用到的全部工具
 npm run pack car-raw.glb cars/名字/car.glb       # 压缩形状，不动铰链
 npm run check cars/名字
 npm run cloth                                    # 只有盖绒布的车需要
@@ -80,12 +106,12 @@ npm run cloth                                    # 只有盖绒布的车需要
 
 ## 常见的错
 
-| 看见的 | 原因 |
-|---|---|
-| 车头朝着墙 | 模型朝反了。车头要朝 glTF 的 +Z |
-| 门飞出去 | 原点没有放在铰链上 |
-| 左右的门反了 | 左右按坐在车里的人算 |
-| 车身发黑 | 金属度太高，或者没有法线 |
-| 坐进去看得见车外的墙 | 没有门内板或车顶内衬，或者这些面朝外 |
-| 灯罩整块发白 | `lamp_head` 用在了灯罩上，只给灯泡和反光碗用 |
-| 车没能开进来 | `car.json` 多了逗号，或者文件名不对。运行检查 |
+| 看见的               | 原因                                          |
+| -------------------- | --------------------------------------------- |
+| 车头朝着墙           | 模型朝反了。车头要朝 glTF 的 +Z               |
+| 门飞出去             | 原点没有放在铰链上                            |
+| 左右的门反了         | 左右按坐在车里的人算                          |
+| 车身发黑             | 金属度太高，或者没有法线                      |
+| 坐进去看得见车外的墙 | 没有门内板或车顶内衬，或者这些面朝外          |
+| 灯罩整块发白         | `lamp_head` 用在了灯罩上，只给灯泡和反光碗用  |
+| 车没能开进来         | `car.json` 多了逗号，或者文件名不对。运行检查 |
